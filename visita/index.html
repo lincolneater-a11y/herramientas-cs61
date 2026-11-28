@@ -192,7 +192,7 @@ function clasifPed(z){
 }
 
 function SXU(s){return s==='m'?'M':'F'}
-var ZL=[-3,-2,-1,0,1,2,3];
+var ZL=[-3,-2,-1.5,0,1.5,2,3];
 function pdate(s){var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null}
 function ageYMD(fn,fv){var b=pdate(fn),r=pdate(fv);if(!b||!r||b>r)return null;var y=r.getUTCFullYear()-b.getUTCFullYear(),m=r.getUTCMonth()-b.getUTCMonth(),d=r.getUTCDate()-b.getUTCDate();if(d<0){m--;d+=new Date(Date.UTC(r.getUTCFullYear(),r.getUTCMonth(),0)).getUTCDate()}if(m<0){y--;m+=12}return{y:y,m:m,d:d,days:Math.round((r-b)/864e5)}}
 function ageTxt(a){var p=[];if(a.y)p.push(a.y+(a.y===1?' año':' años'));if(a.m)p.push(a.m+(a.m===1?' mes':' meses'));if(a.d||!p.length)p.push(a.d+(a.d===1?' día':' días'));return p.length>1?p.slice(0,-1).join(', ')+' y '+p[p.length-1]:p[0]}
@@ -244,7 +244,7 @@ function plot(o){var W=640,H=310,L=46,R=34,T=28,Bt=44,s=svgNew(W,H,o.t);
  var pts=function(z){return o.xs.map(function(x,i){return X(x)+' '+Y(o.Y[z][i])})};
  s.appendChild(E('path',{d:'M'+pts(o.lo).join(' L')+' L'+pts(o.hi).slice().reverse().join(' L')+' Z','class':'k-ok',stroke:'none'}));
  var st=nice((mx-mn)/5);for(var v=Math.ceil(mn/st)*st;v<=mx;v+=st){s.appendChild(E('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),'class':'gcur',style:'opacity:.12'}));s.appendChild(E('text',{x:L-6,y:Y(v)+3,'text-anchor':'end','class':'gm'},fm(v,st<1?1:0)))}
- ZL.forEach(function(z){var p=pts(z);s.appendChild(E('path',{d:'M'+p.join(' L'),'class':z===0?'gmed':'gcur',style:Math.abs(z)===3?'stroke-dasharray:4 3':''}));s.appendChild(E('text',{x:W-R+3,y:Y(o.Y[z][o.xs.length-1])+3,'class':'gm'},z===0?'0':(z>0?'+':'−')+Math.abs(z)))});
+ ZL.forEach(function(z){var p=pts(z);s.appendChild(E('path',{d:'M'+p.join(' L'),'class':z===0?'gmed':'gcur',style:Math.abs(z)===3?'stroke-dasharray:4 3':''}));s.appendChild(E('text',{x:W-R+3,y:Y(o.Y[z][o.xs.length-1])+3,'class':'gm'},z===0?'0':(z>0?'+':'−')+String(Math.abs(z)).replace('.',',')))});
  o.xt.forEach(function(t){s.appendChild(E('text',{x:X(t),y:H-Bt+16,'text-anchor':'middle','class':'gm'},o.xf(t)))});
  s.appendChild(E('text',{x:(L+W-R)/2,y:H-8,'text-anchor':'middle','class':'gm'},o.xl));
  if(o.pp&&o.pp.length){var q2=o.pp.slice().sort(function(a,b){return a[0]-b[0]}).concat([[Math.min(Math.max(o.px,x0),x1),o.py]]);s.appendChild(E('path',{d:'M'+q2.map(function(q){return X(q[0])+' '+Y(q[1])}).join(' L'),fill:'none',stroke:'var(--bord)','stroke-width':1.3,'stroke-dasharray':'4 3'}));o.pp.forEach(function(q){s.appendChild(E('circle',{cx:X(q[0]),cy:Y(q[1]),r:3.4,'class':'gmk',style:'opacity:.7'}))});s.appendChild(E('text',{x:W-R,y:16,'text-anchor':'end','class':'gm'},'● controles anteriores'))}
@@ -256,9 +256,9 @@ function chartWHO(c,sx,a,pv){var k=c.k,wl=(k==='wfl'||k==='wfh'),mo=a.days/MD,xs
  xs.forEach(function(x){var p=grLMS(SXU(sx),k,wl?x:x*MD);ZL.forEach(function(z){Y[z].push(vOf(z,p[0],p[1],p[2]))})});
  var xt=[];if(wl){for(var q=Math.ceil(xs[0]/10)*10;q<=xs[xs.length-1];q+=10)xt.push(q)}else{for(var q2=0;q2<=xmax;q2+=xmax===24?3:6)xt.push(q2)}
  var pp=[];(pv||[]).forEach(function(q){var x=null,y=null;if(wl){if(q.p&&q.h){x=q.h;y=q.p}}else{x=q.mo;y=k==='wfa'?q.p:k==='lfa'?q.h:k==='bfa'?(q.p&&q.h?q.p/Math.pow(q.h/100,2):null):q.pc}if(x!=null&&y&&x>=xs[0]&&x<=xs[xs.length-1])pp.push([x,y])});
- return plot({pp:pp,t:names[k][0]+' · OMS 2006 · '+(sx==='m'?'varones':'mujeres'),xs:xs,Y:Y,lo:-2,hi:(k==='bfa'||wl)?1:2,px:wl?c.h:mo,py:c.v,pt:fm(c.v,1)+' '+names[k][1]+' · z '+zf(c.z),xl:wl?(k==='wfl'?'Longitud (cm)':'Talla (cm)'):'Edad (meses)',xt:xt,xf:function(t){return String(t)}})}
-function chartIMC5(c,sx,a,pv){var T=sx==='m'?B:G,xs=T.map(function(r){return r[0]}),Y={},pp=[];(pv||[]).forEach(function(q){if(q.p&&q.h&&q.mo>=xs[0]&&q.mo<=xs[xs.length-1])pp.push([q.mo,q.p/Math.pow(q.h/100,2)])});ZL.forEach(function(z){Y[z]=T.map(function(r){return r[z+4]})});
- return plot({pp:pp,t:'IMC para la edad · OMS 2007 · '+(sx==='m'?'varones':'mujeres'),xs:xs,Y:Y,lo:-2,hi:1,px:a.days/MD,py:c.v,pt:'IMC '+fm(c.v,1)+' · z '+zf(c.z),xl:'Edad (años)',xt:[72,96,120,144,168,192,216],xf:function(t){return (t/12)+' a'}})}
+ return plot({pp:pp,t:names[k][0]+' · OMS 2006 · '+(sx==='m'?'varones':'mujeres'),xs:xs,Y:Y,lo:(k==='bfa'||wl)?-1.5:-2,hi:(k==='bfa'||wl)?1.5:2,px:wl?c.h:mo,py:c.v,pt:fm(c.v,1)+' '+names[k][1]+' · z '+zf(c.z),xl:wl?(k==='wfl'?'Longitud (cm)':'Talla (cm)'):'Edad (meses)',xt:xt,xf:function(t){return String(t)}})}
+function chartIMC5(c,sx,a,pv){var T=sx==='m'?B:G,xs=T.map(function(r){return r[0]}),Y={},pp=[];(pv||[]).forEach(function(q){if(q.p&&q.h&&q.mo>=xs[0]&&q.mo<=xs[xs.length-1])pp.push([q.mo,q.p/Math.pow(q.h/100,2)])});ZL.forEach(function(z){Y[z]=T.map(function(r){var i=z+4;return i%1?(r[i-.5]+r[i+.5])/2:r[i]})});
+ return plot({pp:pp,t:'IMC para la edad · OMS 2007 · '+(sx==='m'?'varones':'mujeres'),xs:xs,Y:Y,lo:-1.5,hi:1.5,px:a.days/MD,py:c.v,pt:'IMC '+fm(c.v,1)+' · z '+zf(c.z),xl:'Edad (años)',xt:[72,96,120,144,168,192,216],xf:function(t){return (t/12)+' a'}})}
 function gauge(tt,lo,hi,bands,v,txt,dec){var W=640,H=92,x0=14,x1=W-14,sc=function(t){return x0+(Math.min(Math.max(t,lo),hi)-lo)/(hi-lo)*(x1-x0)},s=svgNew(W,H,tt+': '+txt);
  s.appendChild(E('text',{x:x0,y:14,'class':'gh'},tt));
  bands.forEach(function(b){var p=sc(b[0]),c=sc(b[1]);s.appendChild(E('rect',{x:p,y:34,width:Math.max(c-p,1),height:26,'class':'k-'+b[2]}));if(c-p>46)s.appendChild(E('text',{x:(p+c)/2,y:51,'text-anchor':'middle','class':'gt'},b[3]))});
