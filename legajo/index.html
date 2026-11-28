@@ -136,7 +136,7 @@ var CSSINJ='.hdr,header.top,.sw-tool,.pico{display:none!important}body{backgroun
 function build(){
  var h='',r='',th='';
  W.forEach(function(w){
-  var sec='<section class="win'+(w.top?' hostoff':'')+'" id="w-'+w.id+'"><div class="wh"><button type="button" class="wt" aria-expanded="false" aria-controls="b-'+w.id+'" data-w="'+w.id+'">'+ICON+'<span>'+esc(w.t)+'</span></button><span class="chip off" id="c-'+w.id+'"></span>'+(w.id==='antro'?'<button class="btn small" id="big-open" type="button">Mostrar al paciente</button>':'')+(w.id==='lab'?'<button class="btn small" id="lab-show" type="button">Mostrar al paciente</button>':'')+'<button class="btn small" type="button" data-pop="'+w.id+'">Abrir aparte</button><button class="btn small primary popx" type="button" data-popx="'+w.id+'">✕ Cerrar y volver al legajo</button></div><div class="wb" id="b-'+w.id+'" hidden></div></section>';
+  var sec='<section class="win'+(w.top?' hostoff':'')+'" id="w-'+w.id+'"><div class="wh"><button type="button" class="wt" aria-expanded="false" aria-controls="b-'+w.id+'" data-w="'+w.id+'">'+ICON+'<span>'+esc(w.t)+'</span></button><span class="chip off" id="c-'+w.id+'"></span>'+(w.id==='antro'?'<button class="btn small" id="big-open" type="button">Mostrar al paciente</button>':'')+(w.id==='lab'?'<button class="btn small" id="lab-show" type="button">Mostrar al paciente</button>':'')+(w.id==='emb'||w.id==='calc'?'<button class="btn small" data-gen="'+w.id+'" type="button">Mostrar al paciente</button>':'')+'<button class="btn small" type="button" data-pop="'+w.id+'">Abrir aparte</button><button class="btn small primary popx" type="button" data-popx="'+w.id+'">✕ Cerrar y volver al legajo</button></div><div class="wb" id="b-'+w.id+'" hidden></div></section>';
   if(w.top){th+=sec;return}
   h+=sec;
   r+='<a href="#w-'+w.id+'" data-r="'+w.id+'"><span class="dot" id="d-'+w.id+'"></span>'+esc(w.t.split(' (')[0])+'</a>';
@@ -197,6 +197,7 @@ $('p-apply').addEventListener('click',function(){applyP();$('p-msg').textContent
 $('p-new').addEventListener('click',function(){P={dni:'',cod:'',nom:'',sex:'',dob:''};lsSet('cs61_leg',P);writeForm();AD.sexKeyOK=false;AD.key='';clearAdol();LEG=legInit();P.emb='';HISTR=[];CTL_TODAY=false;['nac','alim','cpn','rsk','adu'].forEach(function(k){if($(LID[k]+'-body'))drawLeg(k)});if($('ctl-body'))drawCtl();tannerRef();DIRTY={dat:false,dx:false,tto:false};status();
  document.querySelectorAll('.wb iframe').forEach(function(fr){if(fr.closest('#w-asist'))return;try{fr.contentWindow.location.reload()}catch(e){fr.src=fr.src}});
  var cd0=cFrame();if(cd0&&cd0.getElementById('rec-stop').hidden){var cc=cd0.getElementById('clr');cc.click();cc.click()}
+ ['dat','dx','tto'].forEach(function(k){$('r-'+k).value=''});DIRTY={dat:false,dx:false,tto:false};setTimeout(function(){summary(true)},400);
  $('p-msg').textContent='Paciente nuevo: se vaciaron las ventanas. Complete los datos y toque «Cargar en todas las ventanas».'});
 $('p-find').addEventListener('click',function(){
  readForm();var c=cfg(),msg=$('p-msg');
@@ -539,7 +540,7 @@ function roMsg(k){var p=perfil();return 'Su perfil ('+(PERF_N[p]||p)+') ve este 
 function roNative(id,bodyId){
  var b=$(bodyId);if(!b||canEdit(id))return;
  if(!b.querySelector('.ro-note')){var n=document.createElement('div');n.className='lock ro-note';n.style.cssText='background:var(--s);border-color:var(--line)';n.innerHTML='<b>Solo lectura.</b> '+esc(roMsg(id));b.insertBefore(n,b.firstChild)}
- b.querySelectorAll('input,select,textarea,button').forEach(function(e){if(e.id==='big-open')return;e.disabled=true});
+ b.querySelectorAll('input,select,textarea,button').forEach(function(e){if(e.id==='big-open'||e.id==='lab-show'||e.hasAttribute('data-gen')||e.hasAttribute('data-pop')||e.hasAttribute('data-popx'))return;e.disabled=true});
 }
 var LBQ={};
 function roFrames(){
@@ -877,6 +878,20 @@ function openLab(){
  $('big-f').srcdoc='<!doctype html><html lang="es" data-ds="clinic"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+css+'<link rel="stylesheet" href="'+abs+'"><style>body{padding:16px 20px;background:#fff!important}input,select,textarea,button,.noprint{display:none!important}</style></head><body>'+b+'</body></html>';
  var dl=$('big');if(dl.showModal)dl.showModal();else dl.setAttribute('open','');
 }
+function openGen(id){
+ var fr=document.querySelector('#b-'+id+' iframe');
+ if(!fr){toggle(id,true);setTimeout(function(){openGen(id)},1800);return}
+ var d;try{d=fr.contentDocument}catch(e){return}
+ var css=[].map.call(d.querySelectorAll('style'),function(x){return x.outerHTML}).join(''),b='',ok=false;
+ b+='<h2 style="margin:0 0 4px">'+esc(P.nom||'Paciente')+(P.cod?' · '+esc(P.cod):'')+'</h2><p class="sub" style="margin:0 0 12px">'+esc(ageTxt())+(P.sex?' · '+(P.sex==='F'?'mujer':'varón'):'')+'</p>';
+ if(id==='emb'){var r=d.getElementById('em-result');ok=r&&r.querySelector('.kpis,svg');if(ok)b+='<div class="card">'+r.innerHTML+'</div>';$('big-t').textContent='Embarazo: valoración y ganancia de peso'}
+ else{var rc=d.getElementById('rc'),gc=d.getElementById('gc');ok=rc&&!rc.hidden&&rc.querySelector('.kpis,.kp,.big,div');if(ok){b+=rc.outerHTML.replace(/\shidden(=""|="hidden")?/,'');if(gc&&!gc.hidden)b+=gc.outerHTML.replace(/\shidden(=""|="hidden")?/,'')};$('big-t').textContent='Antropometría y estado nutricional'}
+ if(!ok)b+='<p class="sub">Todavía no hay mediciones calculadas para mostrar.</p>';
+ b=patientClean(b);
+ var abs=new URL('../shared/ds.css',location.href).href;
+ $('big-f').srcdoc='<!doctype html><html lang="es" data-ds="clinic"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+css+'<link rel="stylesheet" href="'+abs+'"><style>body{padding:16px 20px;background:#fff!important}svg{max-width:100%;max-height:60vh;height:auto;display:block;margin:0 auto}input,select,textarea,button,.actions,.noprint,[data-gp],#guardar{display:none!important}[hidden]{display:none!important}</style></head><body>'+b+'</body></html>';
+ var dl=$('big');if(dl.showModal)dl.showModal();else dl.setAttribute('open','');
+}
 function openBig(){
  $('big-t').textContent='Antropometría y crecimiento';
  var fr=document.querySelector('#b-antro iframe');
@@ -895,7 +910,7 @@ function openBig(){
  $('big-f').srcdoc='<!doctype html><html lang="es" data-ds="clinic"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+css+'<link rel="stylesheet" href="'+abs+'"><style>body{padding:16px 20px;background:#fff!important}svg{max-width:100%;height:auto}</style></head><body>'+b+'</body></html>';
  var dl=$('big');if(dl.showModal)dl.showModal();else dl.setAttribute('open','');
 }
-document.addEventListener('click',function(e){var t=e.target;if(t&&t.id==='big-open')openBig();if(t&&t.id==='lab-show')openLab();if(t&&t.id==='big-x'){var dl=$('big');dl.close?dl.close():dl.removeAttribute('open')}if(t&&t.id==='big-p'){try{$('big-f').contentWindow.print()}catch(x){}}});
+document.addEventListener('click',function(e){var t=e.target;if(t&&t.id==='big-open')openBig();if(t&&t.id==='lab-show')openLab();if(t&&t.getAttribute&&t.getAttribute('data-gen'))openGen(t.getAttribute('data-gen'));if(t&&t.id==='big-x'){var dl=$('big');dl.close?dl.close():dl.removeAttribute('open')}if(t&&t.id==='big-p'){try{$('big-f').contentWindow.print()}catch(x){}}});
 
 /* ---------- ventanas emergentes (Abrir aparte) ---------- */
 var POP='';

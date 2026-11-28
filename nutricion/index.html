@@ -728,7 +728,7 @@ details.card[open] > summary { margin-bottom: 12px; }
     <h3>Fuentes y límites</h3>
     <ul class="src-list">
       <li>OMS 2007 (de Onis y cols.): referencia de crecimiento para escolares y adolescentes de 5 a 19 años (IMC/edad, talla/edad; peso/edad hasta los 10 años). Valores LMS del paquete oficial <i>anthroplus</i> de la OMS.</li>
-      <li>Clasificación OMS para 5 a 19 años: IMC/edad, delgadez &lt; −2 DE (severa &lt; −3), sobrepeso &gt; +1 DE y obesidad &gt; +2 DE; talla baja &lt; −2 DE.</li>
+      <li>Clasificación OMS para 5 a 19 años: IMC/edad, criterio del servicio por puntaje Z: normal de −1,5 a +1,5 DE; riesgo de sobrepeso de +1,5 a +2; riesgo de bajo peso de −1,5 a −2; obesidad &gt; +2; bajo peso &lt; −2 y emaciación &lt; −3 (la OMS marca sobrepeso desde +1 DE y delgadez desde −2 DE); talla baja &lt; −2 DE. Si el percentil sugiere riesgo pero el Z es normal, rige el Z.</li>
       <li>Velocidad de crecimiento: centilos de Tanner, Whitehouse y Takaishi (Arch Dis Child 1966; 41:454 y 41:613), láminas 12, 13, 25 y 26 de las <i>Guías para la evaluación del crecimiento</i> de la Sociedad Argentina de Pediatría. Los valores se leyeron de las láminas impresas por digitalización: tienen un error de lectura del orden de 0,1 a 0,3 cm/año (0,1 a 0,3 kg/año en peso), mayor (hasta unos 0,5) en el pico puberal. Rango: talla varones 4 a 16 años y mujeres 4 a 13,5; peso varones 4 a 15,5 y mujeres 4 a 14. Los centilos P3 a P97 se interpolan entre las curvas.</li>
       <li>Circunferencia de cintura: P50 y P90 de 10 a 18 años según Fernández y cols., J Pediatr 2004;145(4):439-44, adaptado en la Guía de práctica clínica para la prevención, el diagnóstico y el tratamiento de la obesidad del Comité Nacional de Nutrición (Arch Argent Pediatr 2011;109(3)). Medir en el borde superior de la cresta ilíaca.</li>
       <li>Edad decimal: se calcula como la diferencia entre las fechas expresadas en años con fracción (día del año ÷ 365), igual que la tabla de edad decimal.</li>
@@ -3154,7 +3154,7 @@ function grClass(ind, z) {
   if (ind === 'wfa') return z < -3 ? ['bad', 'Bajo peso severo'] : (z < -2 ? ['mid', 'Bajo peso'] : (z > 2 ? ['mid', 'Peso alto para la edad'] : ['ok', 'Normal']));
   if (ind === 'lfa') return z < -3 ? ['bad', 'Talla baja severa'] : (z < -2 ? ['mid', 'Talla baja'] : (z > 2 ? ['mid', 'Talla alta'] : ['ok', 'Normal']));
   if (ind === 'hca') return z < -2 ? ['mid', 'Perímetro cefálico bajo (< −2 DE)'] : (z > 2 ? ['mid', 'Perímetro cefálico alto (> +2 DE)'] : ['ok', 'Normal']);
-  return z < -3 ? ['bad', 'Emaciación severa'] : (z < -2 ? ['mid', 'Emaciación'] : (z > 3 ? ['bad', 'Obesidad'] : (z > 2 ? ['mid', 'Sobrepeso'] : (z > 1 ? ['mid', 'Riesgo de sobrepeso'] : ['ok', 'Normal']))));
+  return z < -3 ? ['bad', 'Emaciación'] : (z < -2 ? ['mid', 'Bajo peso'] : (z < -1.5 ? ['mid', 'Riesgo de bajo peso'] : (z > 3 ? ['bad', 'Obesidad'] : (z > 2 ? ['mid', 'Sobrepeso'] : (z > 1.5 ? ['mid', 'Riesgo de sobrepeso'] : ['ok', 'Normal'])))));
 }
 function grAgeDays(P, chronDays) {
   if (P.pre && P.egOk) { var ec = chronDays + P.egd - 280; return ec; }
@@ -3271,7 +3271,7 @@ function grRender0() {
       L.push(meta[key] + ': ' + fmt(r[1], 2) + ' ' + unit[key] + ' · z ' + fmt(z, 2) + ' · P' + fmt(pc, 0) + ' · ' + c[1]);
     });
     H = al + '<div class="chips" style="margin:0 0 10px"><span class="chip">Edad usada: <b>' + (P.pre && P.egOk ? 'corregida ' : '') + ageTxt(cur.age) + '</b></span><span class="chip">Referencia: <b>OMS 2006</b></span></div>';
-  if (T) H += '<div class="tw"><table class="tbl"><thead><tr><th>Indicador</th><th>Valor</th><th>Z</th><th>Percentil</th><th>Clasificación OMS</th></tr></thead><tbody>' + T + '</tbody></table></div><p class="note" style="margin-top:8px">Referencia SAP: se consideran dentro de lo esperado los valores entre los percentilos 3 y 97. La clasificación de la OMS usa puntaje Z (DE). Para peso/longitud se marca riesgo de sobrepeso desde +1 DE, sobrepeso desde +2 y obesidad desde +3.</p>';
+  if (T) H += '<div class="tw"><table class="tbl"><thead><tr><th>Indicador</th><th>Valor</th><th>Z</th><th>Percentil</th><th>Clasificación (por Z)</th></tr></thead><tbody>' + T + '</tbody></table></div><p class="note" style="margin-top:8px">Referencia SAP: se consideran dentro de lo esperado los valores entre los percentilos 3 y 97. La clasificación se hace siempre por puntaje Z (criterio del servicio): normal de −1,5 a +1,5 DE; riesgo de sobrepeso de +1,5 a +2; sobrepeso &gt; +2; obesidad &gt; +3; riesgo de bajo peso de −1,5 a −2; bajo peso &lt; −2; emaciación &lt; −3. Si el percentil sugiere riesgo pero el Z es normal, se toma el Z; el percentil es solo informativo.</p>';
     else H += '<div class="alert info">' + ICON_INFO + '<span>' + (older ? 'Ingrese talla y peso actuales para calcular IMC/edad, talla/edad y peso/talla.' : 'Ingrese longitud y perímetro cefálico (además del peso) para evaluarlos.') + '</span></div>';
     opts = older ? [['bfa', 'IMC/edad'], ['lfa', 'Talla/edad'], ['wfl', 'Peso/talla']] : [['wfa', 'Peso/edad'], ['lfa', 'Longitud/edad'], ['hca', 'PC/edad'], ['wfl', 'Peso/longitud']];
     H += '<p class="note" style="margin-top:8px">' + (older ? 'Desde los 2 años (edad corregida en prematuros) se evalúa con IMC/edad, talla/edad y peso/talla; ya no se usa peso/edad ni perímetro cefálico.' : 'Antes de los 2 años (edad corregida en prematuros) se evalúa con peso/edad, longitud/edad, perímetro cefálico y peso/longitud; desde los 2 años pasa a IMC/edad, talla/edad y peso/talla.') + '</p>';
@@ -3693,7 +3693,7 @@ function twChart(P, kind, pts) {
   return lineChart({ x0: 4, x1: x1, xs: 2, y0: cfg[0], y1: cfg[1], ys: cfg[2], xl: 'Edad (años) · punto medio del intervalo', yl: kind === 'h' ? 'Velocidad de talla (cm/año)' : 'Velocidad de peso (kg/año)', series: series, pts: pts, rpad: 32, aria: 'Centilos de velocidad de ' + (kind === 'h' ? 'talla' : 'peso') + ' de Tanner y Whitehouse con los intervalos del paciente' });
 }
 function esClass(k, z) {
-  if (k === 'b') return z < -3 ? ['bad', 'Delgadez severa'] : (z < -2 ? ['mid', 'Delgadez'] : (z > 2 ? ['bad', 'Obesidad'] : (z > 1 ? ['mid', 'Sobrepeso'] : ['ok', 'Normal'])));
+  if (k === 'b') return z < -3 ? ['bad', 'Emaciación'] : (z < -2 ? ['mid', 'Bajo peso'] : (z < -1.5 ? ['mid', 'Riesgo de bajo peso'] : (z > 2 ? ['bad', 'Obesidad'] : (z > 1.5 ? ['mid', 'Riesgo de sobrepeso'] : ['ok', 'Normal']))));
   if (k === 'h') return z < -3 ? ['bad', 'Talla baja severa'] : (z < -2 ? ['mid', 'Talla baja'] : (z > 2 ? ['mid', 'Talla alta'] : ['ok', 'Normal']));
   return z < -3 ? ['bad', 'Bajo peso severo'] : (z < -2 ? ['mid', 'Bajo peso'] : (z > 2 ? ['mid', 'Peso alto para la edad'] : ['ok', 'Normal']));
 }
@@ -3778,7 +3778,7 @@ function esRender0() {
       L.push('Circunferencia de cintura: ' + fmt(P.wc, 1) + ' cm · ' + CS61C.waistTxt(wq.o) + ' · referencia ' + wq.ref + ' · ' + wq.o.cls[1]);
     } else T += '<tr><td>Circunferencia de cintura</td><td>' + fmt(P.wc, 1) + ' cm</td><td>—</td><td>—</td><td><span class="badge info">Sin referencia fuera de 2 a 19 años</span></td></tr>';
   }
-  if (T) H += '<div class="tw"><table class="tbl"><thead><tr><th>Indicador</th><th>Valor</th><th>Z</th><th>Percentil</th><th>Clasificación OMS</th></tr></thead><tbody>' + T + '</tbody></table></div><p class="note" style="margin-top:8px">OMS 2007: IMC/edad con delgadez &lt; −2 DE, sobrepeso &gt; +1 DE y obesidad &gt; +2 DE; talla baja &lt; −2 DE. Peso/edad de 5 a 19 años: tabla de la Guía de la SAP 2013 (P50 y desvío estándar por hemidistribución, datos OMS/NCHS); no sirve para valorar sobrepeso: priorizar IMC/edad y talla/edad. Los percentilos se estiman a partir del puntaje Z.' + (P.wc ? ' Cintura: percentilos de Fernández y cols. (2004, NHANES III; 2 a 18 años; P10 a P90) incluidos en la Guía de la SAP, con interpolación entre edades; ≥ P90 indica adiposidad abdominal y mayor riesgo cardiometabólico (componente del síndrome metabólico). Se muestra además el punto de corte P80 de Taylor y cols. (cintura mínima, DEXA).' : '') + '</p>';
+  if (T) H += '<div class="tw"><table class="tbl"><thead><tr><th>Indicador</th><th>Valor</th><th>Z</th><th>Percentil</th><th>Clasificación (por Z)</th></tr></thead><tbody>' + T + '</tbody></table></div><p class="note" style="margin-top:8px">OMS 2007: IMC/edad por puntaje Z (criterio del servicio): normal de −1,5 a +1,5 DE; riesgo de sobrepeso de +1,5 a +2; riesgo de bajo peso de −1,5 a −2; obesidad &gt; +2; bajo peso &lt; −2; emaciación &lt; −3; talla baja &lt; −2 DE. La clasificación se hace siempre por Z; el percentil es solo informativo. Peso/edad de 5 a 19 años: tabla de la Guía de la SAP 2013 (P50 y desvío estándar por hemidistribución, datos OMS/NCHS); no sirve para valorar sobrepeso: priorizar IMC/edad y talla/edad. Los percentilos se estiman a partir del puntaje Z.' + (P.wc ? ' Cintura: percentilos de Fernández y cols. (2004, NHANES III; 2 a 18 años; P10 a P90) incluidos en la Guía de la SAP, con interpolación entre edades; ≥ P90 indica adiposidad abdominal y mayor riesgo cardiometabólico (componente del síndrome metabólico). Se muestra además el punto de corte P80 de Taylor y cols. (cintura mínima, DEXA).' : '') + '</p>';
   else H += '<div class="alert info">' + ICON_INFO + '<span>Ingrese peso y talla para evaluar.</span></div>';
   var pts = esPts(P);
   var evo = esEvo(P, pts); if (evo) H += evo;
@@ -4052,7 +4052,8 @@ function esAcu() {
   var dx = dxL.join('\n') + '\nCódigos de la lista de Acuario a considerar: ' + cod.join('; ') + '.';
   var tt = [];
   if (cl.b === 'Sobrepeso' || cl.b === 'Obesidad') tt.push('Intervención sobre alimentación y actividad física con participación de la familia. Control de peso y talla periódico.');
-  else if (cl.b === 'Delgadez' || cl.b === 'Delgadez severa') tt.push('Evaluar ingesta y plan de alimentación con aporte adecuado; descartar causas orgánicas y derivar según criterio clínico.');
+  else if (cl.b === 'Riesgo de sobrepeso' || cl.b === 'Riesgo de bajo peso') tt.push('Reforzar alimentación saludable y actividad física; control de peso y talla más frecuente (Z entre ±1,5 y ±2).');
+  else if (cl.b === 'Bajo peso' || cl.b === 'Emaciación') tt.push('Evaluar ingesta y plan de alimentación con aporte adecuado; descartar causas orgánicas y derivar según criterio clínico.');
   else tt.push('Alimentación saludable y actividad física. Control periódico del crecimiento.');
   if (cl.h && cl.h !== 'Normal' && cl.h !== 'Talla alta' || (vh && vh[1] !== 'Acelerada')) tt.push('Controlar la velocidad de crecimiento (repetir peso y talla con la misma técnica en 3 a 6 meses) y derivar a pediatría o endocrinología según velocidad, estadio de Tanner y talla blanco familiar.');
   else if (esVelCopy.length) tt.push('Interpretar la velocidad de crecimiento junto con el estadio de Tanner y la talla blanco familiar.');

@@ -158,7 +158,7 @@ function clasifAdulto(imc,ed){
  if(imc<25)return["Normopeso","ok","OMS: 18,5–24,9"];if(imc<30)return["Sobrepeso","warn","OMS: 25–29,9"];if(imc<35)return["Obesidad grado I","crit","OMS: 30–34,9"];if(imc<40)return["Obesidad grado II","crit","OMS: 35–39,9"];return["Obesidad grado III","crit","OMS: ≥40"];
 }
 function clasifPed(z){
- if(z<-3)return["Delgadez severa","crit"];if(z<-2)return["Delgadez","crit"];if(z<=1)return["Normal","ok"];if(z<=2)return["Sobrepeso","warn"];return["Obesidad","crit"];
+ if(z<-3)return["Emaciación","crit"];if(z<-2)return["Bajo peso","crit"];if(z<-1.5)return["Riesgo de bajo peso","warn"];if(z<=1.5)return["Normal","ok"];if(z<=2)return["Riesgo de sobrepeso","warn"];return["Obesidad","crit"];
 }
 function setModo(m){
  modo=m;var p=m==="P";
@@ -215,7 +215,7 @@ function calc(){
  }else{
   var z=zImc(imc,meses,sx),cp=clasifPed(z);r.z=Math.round(z*100)/100;r.c=cp[0];
   kp.push(["Z IMC/edad",(z>0?"+":"")+f(z,2)+" DE"]);
-  it.push(["IMC/edad: z = "+(z>0?"+":"")+f(z,2),cp[0],cp[1],"OMS 2007: delgadez <−2, sobrepeso >+1, obesidad >+2 DE"]);
+  it.push(["IMC/edad: z = "+(z>0?"+":"")+f(z,2),cp[0],cp[1],"criterio del servicio por Z: normal −1,5 a +1,5; riesgo ±1,5 a ±2; bajo peso <−2; emaciación <−3; obesidad >+2 DE"]);
   if(cc){var wq=CS61C.waist(sx==="m"?"M":"F",meses/12,cc);
    if(wq){var wr=CS61C.waistRow(sx==="m"?"M":"F",meses/12,cc);r.cp=CS61C.waistTxt(wq);
     kp.push(["Cintura (percentil)",wq.band==="≥ P90"?"≥ P90":(wq.pct===null?"< P10":"P"+f(wq.pct,0))]);
@@ -316,10 +316,10 @@ function siluetas(sx,imc){
 }
 /* siluetas de niños y niñas según el puntaje Z del IMC/edad (OMS 2007) */
 function siluetasNi(sx,z){
- var cats=[["< −2 DE","Delgadez","#4aa8e0",.7],["−2 a +1 DE","Normal","#7fa832",.9],["+1 a +2 DE","Sobrepeso","#e8b923",1.15],["+2 a +3 DE","Obesidad","#f2994a",1.5],["> +3 DE","Obesidad grave","#e5533d",1.9]];
- var sel=z<-2?0:z<=1?1:z<=2?2:z<=3?3:4,W=640,H=420,s=svgNew(W,H),cw=W/5;
+ var cats=[["< −2 DE","Bajo peso","#4aa8e0",.7],["−2 a −1,5","Riesgo bajo","#7fc4e8",.82],["−1,5 a +1,5","Normal","#7fa832",.95],["+1,5 a +2","Riesgo alto","#e8b923",1.15],["+2 a +3 DE","Obesidad","#f2994a",1.5],["> +3 DE","Obesidad grave","#e5533d",1.9]];
+ var sel=z<-2?0:z<-1.5?1:z<=1.5?2:z<=2?3:z<=3?4:5,W=640,H=420,s=svgNew(W,H),cw=W/6;
  s.setAttribute("class","gb gfig");s.setAttribute("aria-label","Silueta según el puntaje Z del IMC para la edad");
- s.appendChild(E("text",{x:14,y:14,"class":"gh"},"Categoría de IMC/edad (OMS 2007) · Z "+(z>0?"+":"")+f(z,2)));
+ s.appendChild(E("text",{x:14,y:14,"class":"gh"},"Categoría de IMC/edad (por Z) · Z "+(z>0?"+":"")+f(z,2)));
  function fig(cx,y0,k,fem,col,op){
   var hs=11+k*2.4,hb=8+(k-.7)*17,hw=hb*(fem?1.06:.95),lg=3+k*2.6,g=E("g",{opacity:op});
   if(fem){[-1,1].forEach(function(sg){g.appendChild(E("circle",{cx:cx+sg*13,cy:y0+18,r:5.5,fill:col}))})}

@@ -188,7 +188,7 @@ function clasifAdulto(imc,ed){
  if(imc<25)return["Normopeso","ok","OMS: 18,5–24,9"];if(imc<30)return["Sobrepeso","warn","OMS: 25–29,9"];if(imc<35)return["Obesidad grado I","crit","OMS: 30–34,9"];if(imc<40)return["Obesidad grado II","crit","OMS: 35–39,9"];return["Obesidad grado III","crit","OMS: ≥40"];
 }
 function clasifPed(z){
- if(z<-3)return["Delgadez severa","crit"];if(z<-2)return["Delgadez","crit"];if(z<=1)return["Normal","ok"];if(z<=2)return["Sobrepeso","warn"];return["Obesidad","crit"];
+ if(z<-3)return["Emaciación","crit"];if(z<-2)return["Bajo peso","crit"];if(z<-1.5)return["Riesgo de bajo peso","warn"];if(z<=1.5)return["Normal","ok"];if(z<=2)return["Riesgo de sobrepeso","warn"];return["Obesidad","crit"];
 }
 
 function SXU(s){return s==='m'?'M':'F'}
@@ -199,7 +199,7 @@ function ageTxt(a){var p=[];if(a.y)p.push(a.y+(a.y===1?' año':' años'));if(a.m
 function ageShort(a){return a.y+' a '+a.m+' m '+a.d+' d'}
 function cWFA(z){return z<-3?['Bajo peso severo','crit']:z<-2?['Bajo peso','crit']:z>2?['Peso alto para la edad','warn']:['Peso adecuado para la edad','ok']}
 function cLFA(z){return z<-3?['Baja talla severa','crit']:z<-2?['Baja talla','crit']:z<-1?['Talla en zona de vigilancia','warn']:z>2?['Talla alta','warn']:['Talla adecuada para la edad','ok']}
-function cBMI(z){return z<-3?['Desnutrición aguda grave','crit']:z<-2?['Desnutrición aguda moderada','crit']:z<=1?['Peso adecuado para la talla','ok']:z<=2?['Riesgo de sobrepeso','warn']:z<=3?['Sobrepeso','warn']:['Obesidad','crit']}
+function cBMI(z){return z<-3?['Desnutrición aguda grave','crit']:z<-2?['Desnutrición aguda moderada','crit']:z<-1.5?['Riesgo de bajo peso','warn']:z<=1.5?['Peso adecuado para la talla','ok']:z<=2?['Riesgo de sobrepeso','warn']:z<=3?['Sobrepeso','warn']:['Obesidad','crit']}
 function cHC(z){return Math.abs(z)>2?['Perímetro cefálico fuera de rango','crit']:['Perímetro cefálico adecuado','ok']}
 var TP={des:'Desnutrición o bajo peso: derivar al control pediátrico y de nutrición del centro de salud lo antes posible, revisar alimentación, infecciones recientes y acceso a alimentos; seguimiento cercano.',baja:'Baja talla o talla en vigilancia: controles seriados de peso y talla, evaluar alimentación y salud general, y consultar con el equipo.',exc:'Exceso de peso en niños y adolescentes: derivar a control de crecimiento y nutrición; trabajar con toda la familia agua como bebida, frutas y verduras, menos ultraprocesados y bebidas azucaradas, y actividad física diaria.',pc:'Perímetro cefálico fuera de rango: repetir la medición con técnica correcta y derivar a evaluación pediátrica.',ad:'Exceso de peso en adultos: orientar alimentación saludable y actividad física, controlar presión arterial y glucemia, y derivar a nutrición.',adl:'Bajo peso en adultos: revisar alimentación, enfermedades de base y acceso a alimentos; derivar a control médico y nutrición.',cint:'Cintura aumentada: controlar presión arterial y glucemia, y orientar sobre alimentación y actividad física.',emb:'Embarazada: use la herramienta «Embarazo» para IMC gestacional y ganancia de peso.'};
 function evalM(m,fv){
@@ -215,13 +215,13 @@ function evalM(m,fv){
   if(!sx){r.err='Indique el sexo para calcular las curvas.';return r}
   if(imc)r.kp.push(['IMC',fm(imc,1)+' kg/m²']);
   var q=[['wfa','Peso/edad',p,cWFA,'des','wfa'],['lfa','Talla/edad',h,cLFA,'baja','lfa'],['bfa','IMC/edad',imc,cBMI,null,'bfa'],['hca','Perímetro cefálico/edad',pc,cHC,'pc','hca']];
-  q.forEach(function(k){if(k[2]==null)return;var z=grZ(SXU(sx),k[0],a.days,k[2]);if(z==null)return;r.v['z'+k[0]]=z;var c=k[3](z);if(k[0]==='bfa')c=[c[0].replace('para la talla','para la edad'),c[1]];var w=Math.abs(z)>3?3:Math.abs(z)>2?2:1,tp=k[4];if(k[0]==='bfa'||k[0]==='wfa')tp=z>1?'exc':'des';if(k[0]==='lfa'&&z>=-1)tp=null;add(k[1],c[0],c[1],'z = '+zf(z)+' DE',w,c[1]==='ok'?null:tp);r.ch.push({k:k[0],l:k[1],v:k[2],z:z})});
+  q.forEach(function(k){if(k[2]==null)return;var z=grZ(SXU(sx),k[0],a.days,k[2]);if(z==null)return;r.v['z'+k[0]]=z;var c=k[3](z);if(k[0]==='bfa')c=[c[0].replace('para la talla','para la edad'),c[1]];var w=Math.abs(z)>3?3:Math.abs(z)>2?2:1,tp=k[4];if(k[0]==='bfa'||k[0]==='wfa')tp=z>1.5?'exc':'des';if(k[0]==='lfa'&&z>=-1)tp=null;add(k[1],c[0],c[1],'z = '+zf(z)+' DE',w,c[1]==='ok'?null:tp);r.ch.push({k:k[0],l:k[1],v:k[2],z:z})});
   if(p&&h){var k2=mo<24?'wfl':'wfh',z2=grZ(SXU(sx),k2,h,p);if(z2!=null){r.v.zwfl=z2;var c2=cBMI(z2);add('Peso/'+(mo<24?'longitud':'talla'),c2[0],c2[1],'z = '+zf(z2)+' DE',Math.abs(z2)>3?3:Math.abs(z2)>2?2:1,z2>1?'exc':'des');r.ch.push({k:k2,l:'Peso/'+(mo<24?'longitud':'talla'),v:p,z:z2,h:h})}}
   return r}
  if(r.g==='n'){
   if(!sx){r.err='Indique el sexo para calcular las curvas.';return r}
   if(imc){r.kp.push(['IMC',fm(imc,1)+' kg/m²']);var z=zImc(imc,mo,sx),cp=clasifPed(z);r.v.zimc=z;
-   if(emb)add('IMC/edad','Embarazada','na','No se clasifica durante el embarazo');else add('IMC/edad',cp[0],cp[1],'z = '+zf(z)+' DE (OMS 2007: delgadez <−2, sobrepeso >+1, obesidad >+2)',z<-3||z>2?2:1,z>1?'exc':'des');
+   if(emb)add('IMC/edad','Embarazada','na','No se clasifica durante el embarazo');else add('IMC/edad',cp[0],cp[1],'z = '+zf(z)+' DE (criterio del servicio por Z: normal −1,5 a +1,5; riesgo ±1,5 a ±2; bajo peso <−2; emaciación <−3; obesidad >+2)',z<-3||z>2?2:1,z>1.5?'exc':'des');
    r.ch.push({k:'imc5',l:'IMC/edad',v:imc,z:z})}
   if(cc){var ic=h?cc/h:null;r.kp.push(['Cintura',fm(cc,1)+' cm']);if(ic){r.v.ict=ic;add('Índice cintura-talla: '+fm(ic,2),ic>=0.5?'Riesgo aumentado':'Sin riesgo aumentado',ic>=0.5?'warn':'ok','Punto de corte 0,5',1,'cint')}}
   return r}

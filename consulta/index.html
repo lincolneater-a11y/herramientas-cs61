@@ -692,7 +692,7 @@ $('redact').addEventListener('change',function(){lsSet('cs61_cons2_redact',$('re
 $('clr').onclick=function(){
   if(!$('clr').dataset.sure){$('clr').dataset.sure='1';$('clr').textContent='Confirmar: borrar todo';setTimeout(function(){delete $('clr').dataset.sure;$('clr').textContent='Nueva consulta'},4000);return}
   delete $('clr').dataset.sure;$('clr').textContent='Nueva consulta';
-  $('tx').value='';audioBlob=null;$('audio-dl').hidden=true;$('man').hidden=true;S.vals={};S.dudas=[];S.auto=[];$('redact').value='';lsSet('cs61_cons2_redact','');renderFields();saveDraft();$('stat').textContent='Lista para una nueva consulta.';$('stat2').textContent='';
+  $('tx').value='';audioBlob=null;$('audio-dl').hidden=true;$('man').hidden=true;S.vals={};S.dudas=[];S.auto=[];$('redact').value='';lsSet('cs61_cons2_redact','');$('acu').innerHTML='';renderFields();saveDraft();$('stat').textContent='Lista para una nueva consulta.';$('stat2').textContent='';
 };
 
 /* ---------- grabación y transcripción ---------- */
