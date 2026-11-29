@@ -153,6 +153,9 @@ function render() {
     out += '<p class="note" style="margin-top:12px">Los esquemas atrasados se completan sin reiniciar las dosis. En prematuros se usa la edad cronológica. Las dosis cero y las adicionales por brote o campaña no forman parte del esquema regular. Ante una duda sobre contraindicaciones, consulte al equipo de salud.</p>';
     out += '<div class="actions noprint" style="margin-top:12px"><button class="btn primary" id="v-copy" type="button">Copiar resumen</button><button class="btn" id="v-print" type="button">Imprimir</button></div>';
   }
+  var due2 = groups.now.concat(groups.prev), nNo = [], nOk = 0;
+  due2.forEach(function (o) { var v = VS[vk(o.i)]; if (v === 'no') nNo.push(o.it.v + ' (' + o.it.d + ')'); else if (v === 'si' || v === 'hoy') nOk++; });
+  window.__acu = nNo.length ? 'Vacunación: esquema incompleto, completar esquema' + (nNo.length ? ' (no consta: ' + nNo.slice(0, 6).join('; ') + (nNo.length > 6 ? '; y otras' : '') + ')' : '') + '.' : (due2.length && nOk === due2.length ? 'Vacunación: esquema completo para la edad.' : '');
   window.__vg = groups; window.__vc = c;
   $('v-out').innerHTML = out; window.__sum = (age ? age + '. ' : '') + 'Vacunas a revisar o aplicar: ' + (pend.length ? pend.join('; ') : 'ninguna pendiente registrada') + '. (' + VAC_VERSION + ')';
 }

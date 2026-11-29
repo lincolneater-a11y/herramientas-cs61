@@ -121,7 +121,7 @@ var W=[
  {id:'emb',t:'Embarazo: valoración nutricional y ganancia de peso',src:function(){return '../embarazo/#embarazo'},g:'p'},
  {id:'cpn',t:'Control prenatal por trimestre (Salta 2023)',native:true,g:'p'},
  {id:'rsk',t:'Antecedentes obstétricos y riesgo',native:true,g:'p'},
- {id:'req',t:'Requerimientos nutricionales (solo nutrición)',src:function(){return '../embarazo/#req'},g:'nepa',only:'nutricion'},
+ {id:'req',t:'Requerimientos nutricionales (solo nutrición)',src:function(){return '../nutricion/?modo=req#req'},g:'nepa',only:'nutricion'},
  {id:'adu',t:'Antecedentes, hábitos y prevención del adulto',native:true,g:'a'},
  {id:'adol',t:'Psicoemocional y sexualidad (historia del adolescente)',native:true,g:'e'},
  {id:'clap',t:'Ficha del adolescente (CLAP): hábitos, examen e impresión',native:true,g:'e'},
@@ -514,7 +514,7 @@ function summary(force){
   $('r-all').addEventListener('click',function(){copy('DATOS COMUNIDAD MÉDICA\n'+$('r-dat').value+'\n\nDIAGNÓSTICO SUGERIDO\n'+$('r-dx').value+'\n\nTRATAMIENTO\n'+$('r-tto').value,this)});
  }
  var lw=fromFrame('lab'),vw=fromFrame('vac'),cv=fromCv();
- var lab=lw?lastLine(lw.__sum):'',vac=vw?String(vw.__sum||'').trim():'';if(vac.length>520)vac=vac.slice(0,vac.lastIndexOf(';',500))+'; … (ver el calendario completo en la ventana de vacunas).';
+ var lab=lw?lastLine(lw.__sum):'',vac=vw?String(vw.__acu||'').trim():'';
  var imp=(CL.inc&&CL.v.imp)?'Impresión diagnóstica: '+CL.v.imp:'',ind=(CL.inc&&CL.v.ind)?CL.v.ind:'';
  var dat=[a.dat,aduAntro(),legLine('adu'),embLine(),legLine('cpn'),legLine('rsk'),legLine('nac'),legLine('alim'),(curGroup()==='p'||curGroup()==='a')?'':ctlLine(),famLine(),psicoLine(),sexLine(),clLine(),lab,vac].concat(cv.dat).filter(String).join('\n'),dx=[a.dx,imp].concat(cv.dx).filter(String).join('\n'),tto=[a.tto,ind].concat(cv.tto).filter(String).join('\n');
  var ca=consAcu();if(ca.dat)dat=dat+(dat?'\n':'')+ca.dat;if(ca.dx)dx=dx+(dx?'\n':'')+ca.dx;if(ca.tto)tto=tto+(tto?'\n':'')+ca.tto;
@@ -795,19 +795,18 @@ function drawCtl(){
  if(m===null){body.innerHTML='<p class="sub">Cargue la fecha de nacimiento para ver el cronograma.</p>';return}
  var due=r.pts.filter(function(q){return !q.done&&q.m>=1&&q.m+q.t<m}),nxt=r.pts.filter(function(q){return !q.done&&q.m+q.t>=m})[0],here=r.pts.filter(function(q){return !q.done&&q.m-q.t<=m&&q.m+q.t>=m})[0];
  var last=r.pts.filter(function(q){return q.done}).slice(-1)[0];
- h+='<div style="padding:12px 14px 0"><div class="row" style="gap:10px;flex-wrap:wrap"><span class="chip'+(due.length>3?' warn':'')+'">Controles vencidos: '+due.length+'</span>'+(last?'<span class="chip">Último registrado: '+esc(last.l)+' ('+fdt(last.done)+')</span>':'')+(here?'<span class="chip warn">Corresponde ahora: '+esc(here.l)+'</span>':(nxt?'<span class="chip">Próximo: '+esc(nxt.l)+'</span>':''))+'</div>'+
-  '<label class="row" style="gap:6px;margin:10px 0 6px;font-weight:700"><input type="checkbox" id="ctl-hoy"'+(CTL_TODAY?' checked':'')+'> Control de hoy realizado</label><p class="msg" style="margin:0 0 8px">Los controles hechos se toman de la planilla (por fecha). El de hoy se marca a mano hasta que se guarde allí.</p></div>';
+ var nreg=r.pts.filter(function(q){return q.done}).length;
+ h+='<div style="padding:12px 14px 0"><p class="note" style="margin:0 0 8px"><b>Cronograma orientativo.</b> Sirve de guía para saber qué control corresponde; no hay nada para completar acá. Los controles hechos se toman de la planilla (por fecha).</p><div class="row" style="gap:10px;flex-wrap:wrap">'+(nreg?'<span class="chip">Controles registrados: '+nreg+'</span>':'')+(last?'<span class="chip">Último registrado: '+esc(last.l)+' ('+fdt(last.done)+')</span>':'')+(here?'<span class="chip">Corresponde ahora: '+esc(here.l)+'</span>':(nxt?'<span class="chip">Próximo: '+esc(nxt.l)+'</span>':''))+'</div></div>';
  var from=Math.max(0,m>12?m-30:0),vis=r.pts.filter(function(q){return q.m>=from-1&&q.m<=m+14});
- h+='<div style="padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:6px">'+vis.map(function(q){var cls=q.done?'chip':(q.m>=1&&q.m+q.t<m?'chip warn':'chip off');return '<span class="'+cls+'" title="'+esc(q.done?'Hecho el '+fdt(q.done):(q.m>=1&&q.m+q.t<m?'Vencido':'Pendiente'))+'">'+(q.done?'✓ ':(q.m>=1&&q.m+q.t<m?'! ':''))+esc(q.l)+'</span>'}).join('')+'</div>'+
+ h+='<div style="padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:6px">'+vis.map(function(q){var cls=q.done?'chip':'chip off';return '<span class="'+cls+'" title="'+esc(q.done?'Registrado el '+fdt(q.done):'Según cronograma')+'">'+(q.done?'✓ ':'')+esc(q.l)+'</span>'}).join('')+'</div>'+
   '<p class="note" style="padding:0 14px 12px">Cronograma nacional 2025: 4 controles en el primer mes, mensual hasta los 12 meses, trimestral de 1 a 2 años, cuatrimestral de 2 a 3, semestral de 3 a 5 y anual desde los 5 años. Con condiciones de riesgo se agregan controles.</p>';
  body.innerHTML=h;
- $('ctl-hoy').addEventListener('change',function(){CTL_TODAY=this.checked;drawCtl();summary(true)});
- var d=$('d-ctl');if(d)d.className='dot'+(due.length>3?' warn':' on');
+ var d=$('d-ctl');if(d)d.className='dot on';
 }
 function ctlLine(){
- var m=ageM();if(m===null)return '';var r=ctlEval(),due=r.pts.filter(function(q){return !q.done&&q.m>=1&&q.m+q.t<m}),last=r.pts.filter(function(q){return q.done}).slice(-1)[0],nxt=r.pts.filter(function(q){return !q.done&&q.m+q.t>=m})[0];
- if(!last&&!due.length&&!nxt)return '';
- return 'Controles de salud (cronograma 2025): '+(last?'último registrado a '+last.l+' ('+fdt(last.done)+')':'sin controles registrados')+(due.length?'; vencidos: '+due.slice(-4).map(function(q){return q.l}).join(', ')+(due.length>4?' y otros':''):'; al día')+(nxt?'; próximo: '+nxt.l:'')+'.';
+ var m=ageM();if(m===null)return '';var r=ctlEval(),last=r.pts.filter(function(q){return q.done}).slice(-1)[0],nxt=r.pts.filter(function(q){return !q.done&&q.m+q.t>=m})[0];
+ if(!last)return '';
+ return 'Controles de salud (cronograma 2025, orientativo): último registrado a '+last.l+' ('+fdt(last.done)+')'+(nxt?'; próximo según cronograma: '+nxt.l:'')+'.';
 }
 
 /* ---------- referencia de Tanner previa ---------- */

@@ -886,11 +886,11 @@ function copyText(text, btn) {
 
 /* ---------- Navegación ---------- */
 var VIEWS = ['inicio', 'lactantes', 'escolar', 'embarazo', 'req', 'r24', 'frecuencia', 'dietas', 'base'];
-var MODO = window.CS61_MODO || '', MODO_V = { crec: ['lactantes', 'escolar'], emb: ['embarazo'] }[MODO] || null;
+var MODO = window.CS61_MODO || (/[?&]modo=req/.test(location.search) ? 'req' : ''), MODO_V = { crec: ['lactantes', 'escolar'], emb: ['embarazo'], req: ['req'] }[MODO] || null;
 if (MODO_V) {
   document.querySelectorAll('.tabs .tab').forEach(function (t) { if (MODO_V.indexOf(t.getAttribute('data-view')) < 0) t.hidden = true; });
-  var H1 = document.querySelector('.brand h1'); if (H1) H1.textContent = MODO === 'crec' ? 'Crecimiento y desarrollo' : 'Embarazo y control prenatal';
-  try { document.title = (MODO === 'crec' ? 'Crecimiento y desarrollo' : 'Embarazo y control prenatal') + ' · CS 61'; } catch (e) { }
+  var H1 = document.querySelector('.brand h1'); if (H1) H1.textContent = MODO === 'crec' ? 'Crecimiento y desarrollo' : (MODO === 'req' ? 'Requerimientos nutricionales' : 'Embarazo y control prenatal');
+  try { document.title = (MODO === 'crec' ? 'Crecimiento y desarrollo' : (MODO === 'req' ? 'Requerimientos nutricionales' : 'Embarazo y control prenatal')) + ' · CS 61'; } catch (e) { }
 }
 function show(v) {
   if (MODO_V && MODO_V.indexOf(v) < 0) v = MODO_V[0];
