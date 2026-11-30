@@ -17,6 +17,13 @@
   var state = { phase: "idle", rot: 0, spinning: false, used: {}, participant: 1, cur: null, attempt: 0, audUsed: false, audTimer: null, sound: true };
   var JOKER = { id: "jk", joker: true, name: ["Desafío", "del Chef"], full: "Desafío del Chef", icon: "🧑‍🍳", color: "#8e1f3a" };
   var SEGS = CATS.slice(0, 3).concat([JOKER], CATS.slice(3));
+  /* Íconos 3D de cada categoría (si una imagen no carga, se usa el emoji). */
+  var ICON_FILE = { fv: "frutas_verduras", ag: "agua_bebidas", co: "comidas_saludables", cm: "compras_alimentos", hi: "higiene_cuidados", mo: "movimiento_habitos", jk: "desafio_chef" };
+  SEGS.forEach(function (sg) {
+    var f = ICON_FILE[sg.id]; if (!f) return;
+    sg.src = "assets/iconos/" + f + ".webp";
+    var im = new Image(); im.onload = function () { sg.img = im; if (typeof draw === "function") draw(); }; im.src = sg.src;
+  });
   var TAU = Math.PI * 2, SEG = TAU / SEGS.length;
 
   function remaining(seg) {
@@ -122,8 +129,13 @@
       // icono y nombre, siempre derechos
       var am = a0 + SEG / 2, px = cx + Math.cos(am) * R * 0.66, py = cy + Math.sin(am) * R * 0.66;
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
-      ctx.font = Math.round(s * 0.085) + "px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
-      ctx.fillText(SEGS[i].icon, px, py - s * 0.05);
+      if (SEGS[i].img) {
+        var isz = s * 0.125; // íconos 3D, siempre derechos y sobre el texto
+        ctx.drawImage(SEGS[i].img, px - isz / 2, py - s * 0.072 - isz / 2, isz, isz);
+      } else {
+        ctx.font = Math.round(s * 0.085) + "px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif";
+        ctx.fillText(SEGS[i].icon, px, py - s * 0.05);
+      }
       ctx.font = "800 " + Math.round(s * 0.032) + "px 'Baloo 2','Trebuchet MS',sans-serif";
       ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 4;
       ctx.fillText(SEGS[i].name[0], px, py + s * 0.028);
@@ -193,7 +205,7 @@
     var q = pool[Math.floor(Math.random() * pool.length)];
     state.used[q.id] = true; state.cur = q; state.attempt = 0; state.tShow = Date.now(); state.picks = []; state.audUsed = false; state.phase = "question";
     updateChips();
-    var tag = $("qCat"); tag.style.background = cat.color; tag.innerHTML = '<span class="i">' + cat.icon + "</span>" + cat.full;
+    var tag = $("qCat"); tag.style.background = cat.color; tag.innerHTML = '<span class="i">' + (cat.src ? '<img src="' + cat.src + '" alt="" width="34" height="34">' : cat.icon) + "</span>" + cat.full;
     $("qText").textContent = q.q;
     var opts = shuffle(q.o.map(function (t, i) { return { t: t, ok: i === 0 }; }));
     state.opts = opts;
