@@ -565,7 +565,7 @@ function roFrames(){
   else if(key&&LBQ.find===key&&LBQ.load!==key&&Date.now()-LBQ.t>1500){var ld=dl.querySelector('#lb-hist [data-load]');if(ld){LBQ.load=key;ld.click()}else if(Date.now()-LBQ.t>6000)LBQ.load=key}
  }catch(e){}}
  ['adol','clap'].forEach(function(k){roNative(k,k==='adol'?'ad-body':'cl-body')});
- ['nac','alim'].forEach(function(k){roNative(k,LID[k]+'-body')});
+ ['nac','alim','cpn','rsk'].forEach(function(k){roNative(k,LID[k]+'-body')});
  if(nutN()){var fv=document.querySelector('#b-vac iframe');if(fv){try{var dv=fv.contentDocument;if(dv.getElementById('v-find')){
   dv.querySelectorAll('input,select,textarea,button').forEach(function(e){if(['v-dni','v-find'].indexOf(e.id)>-1)return;e.disabled=true});
   ['v-save','v-cl'].forEach(function(id){var x=dv.getElementById(id);if(x)x.style.display='none'});
@@ -580,7 +580,9 @@ function perfBar(){
  w.parentNode.insertBefore(mid,w);mid.appendChild(bar);mid.appendChild(w);
  $('pf-n').textContent=PERF_N[perfil()]||'sin elegir';
 }
-var _dA=drawAdol,_dC=drawCl;
+var _dA=drawAdol,_dC=drawCl,_dF=drawFam;
+drawFam=function(){_dF();roFam()};
+function roFam(){if(!nutN())return;var b=$('fam-body');if(!b)return;['fam-add','fam-addb'].forEach(function(i){if($(i))$(i).disabled=true});$('fam-list').querySelectorAll('input,select,textarea,button').forEach(function(e){e.disabled=true});if(!b.querySelector('.ro-note')){var n=document.createElement('div');n.className='lock ro-note';n.style.cssText='background:var(--s);border-color:var(--line);margin:10px 14px 0';n.innerHTML='<b>Solo lectura.</b> El familiograma lo carga otro profesional. Aquí puede dejar observaciones y guardarlas.';b.insertBefore(n,b.firstChild)}}
 drawAdol=function(){_dA();roNative('adol','ad-body')};drawCl=function(){_dC();roNative('clap','cl-body')};
 setInterval(roFrames,1500);
 
@@ -589,22 +591,25 @@ setInterval(roFrames,1500);
 function curGroup(){var m=ageM();return P.emb==='1'?'p':(m===null?'':(m<72?'n':(m<240?'e':'a')))}
 
 /* adultos en el perfil de nutrición: orden propio, calculadora solo de adultos y solo FINDRISC */
-var ORD_ADU={nutricion:['calc','req','ta','cv','lab','adu','vac','fam']};
+var ORD_ADU={nutricion:['adu','calc','req','ta','cv','lab','vac','fam']};
+var ORD_P={nutricion:['emb','cpn','rsk','ta','lab','vac','cv','fam']};
 ['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_ADU[k]=['adu','calc','ta','lab','cv','vac','fam']});
 var ORD_N={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_N[k]=['nac','antro','ta','lab','alim','iodi','ctl','vac','fam']});
 ORD_N.nutricion=['antro','nac','alim','ta','lab','vac','iodi','ctl','fam'];
 var LASTG='';var ORD_E={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_E[k]=['clap','antro','ta','adol','lab','cv','ctl','vac','fam']});
 ORD_E.nutricion=['antro','adol','clap','ta','lab','ctl','vac','fam','cv'];
-function mergeOn(){return curGroup()==='e'&&(MED.indexOf(perfil())>-1||perfil()==='nutricion')}
+function mergeHost(){var g=curGroup(),p=perfil();return g==='e'&&(MED.indexOf(p)>-1||p==='nutricion')?'antro':(g==='p'&&p==='nutricion'?'emb':'')}
+function mergeOn(){return !!mergeHost()}
 function mergeCalc(){
- var on=mergeOn(),cb=$('b-calc'),ab=$('b-antro'),slot=$('calc-slot');if(!cb||!ab)return;
- if(on&&ab.getAttribute('data-ready')){
-  if(!slot){slot=document.createElement('div');slot.id='calc-slot';slot.className='calc-slot';slot.innerHTML='<div class="cs-h"><b>Imágenes y recomendaciones del IMC</b><span class="sub">Se muestran al paciente con el botón de Antropometría y crecimiento</span></div>';ab.appendChild(slot)}
+ var h=mergeHost(),cb=$('b-calc'),ab=h?$('b-'+h):null,slot=$('calc-slot');if(!cb)return;
+ if(slot&&(!h||slot.parentNode!==ab)){var w=$('w-calc');if(w){cb.hidden=true;cb.removeAttribute('data-ready');cb.innerHTML='';w.appendChild(cb)}slot.remove();slot=null}
+ if(h&&ab&&ab.getAttribute('data-ready')){
+  if(!slot){slot=document.createElement('div');slot.id='calc-slot';slot.className='calc-slot';slot.innerHTML='<div class="cs-h"><b>'+(h==='emb'?'Imagen del IMC pregestacional':'Imágenes y recomendaciones del IMC')+'</b><span class="sub">Se muestran al paciente con el botón «Mostrar al paciente» de esta ventana</span></div>';ab.appendChild(slot)}
   if(cb.parentNode!==slot){slot.appendChild(cb);cb.hidden=false;if(!cb.getAttribute('data-ready')){cb.setAttribute('data-ready','1');mkFrame(winById('calc'),cb)}}
   putX('calc');
- }else if(!on&&slot){var w=$('w-calc');if(w){cb.hidden=true;cb.removeAttribute('data-ready');cb.innerHTML='';w.appendChild(cb)}slot.remove()}
+ }
 }
-function soloFind(){return (curGroup()==='a'||curGroup()==='e')&&perfil()==='nutricion'}
+function soloFind(){return (curGroup()==='a'||curGroup()==='e'||curGroup()==='p')&&perfil()==='nutricion'}
 function soloAdu(){return curGroup()==='a'}
 function putX(id){
  var b=$('b-'+id),fr=b&&b.querySelector('iframe'),d;if(!fr)return;
@@ -617,7 +622,7 @@ function putX(id){
  fit(fr);
 }
 function applyOrder(){
- var gg=curGroup(),o=(gg==='a'&&ORD_ADU[perfil()])||(gg==='n'&&ORD_N[perfil()])||(gg==='e'&&ORD_E[perfil()])||[],n=o.length;
+ var gg=curGroup(),o=(gg==='a'&&ORD_ADU[perfil()])||(gg==='n'&&ORD_N[perfil()])||(gg==='e'&&ORD_E[perfil()])||(gg==='p'&&ORD_P[perfil()])||[],n=o.length;
  W.forEach(function(w,i){
   var k=o.indexOf(w.id),pos=k>-1?k:n+i,sec=$('w-'+w.id),rl=document.querySelector('[data-r="'+w.id+'"]');
   if(sec)sec.style.order=pos;if(rl)rl.style.order=pos;
@@ -630,7 +635,7 @@ function applyOrder(){
  putX('cv');putX('calc');putX('antro');
 }
 /* nutrición 0 a 5 años: antecedentes, vacunas y familia solo se ven si otro profesional ya cargó datos (solo lectura) */
-function nutN(){return perfil()==='nutricion'&&(curGroup()==='n'||curGroup()==='e')}
+function nutN(){return perfil()==='nutricion'&&(curGroup()==='n'||curGroup()==='e'||curGroup()==='p')}
 var VACN={cod:'',n:0};
 function vacCheck(){var cod=legCode();if(!cod||!cfg()||VACN.cod===cod)return;VACN={cod:cod,n:0};post(cfg().key,{vacget:{codigo:cod}}).then(function(j){if(VACN.cod===cod)VACN.n=((j&&j.visitas)||[]).length}).catch(function(){})}
 function hasLeg(k){return !!(LEG&&LEG[k]&&Object.keys(LEG[k]).length)}
@@ -639,13 +644,13 @@ function gateHide(id){
  if(id==='req'||id==='iodi')return true;
  if(id==='adol')return !(Object.keys(AD.psico||{}).length||Object.keys(AD.sexo||{}).length);
  if(id==='clap')return !Object.keys((CL&&CL.v)||{}).length; /* requerimientos y recuperación ya están dentro de Antropometría; el IODI no guarda datos */
- if(id==='nac'||id==='alim')return !hasLeg(id);
+ if(id==='nac'||id==='alim'||id==='cpn'||id==='rsk')return !hasLeg(id);
  if(id==='vac')return !(VACN.cod===legCode()&&VACN.n>0);
  if(id==='fam')return !(FAM.p&&FAM.p.length);
  return false}
 function gateTick(){
  if(!nutN())return;vacCheck();
- ['nac','alim','adol','clap','vac','fam','req','iodi'].forEach(function(id){var w=winById(id),sec=$('w-'+id),r=document.querySelector('[data-r="'+id+'"]');if(!w||!sec)return;var h=!winShow(w);if(sec.hidden!==h){sec.hidden=h;if(r)r.hidden=h}});
+ ['nac','alim','cpn','rsk','adol','clap','vac','fam','req','iodi'].forEach(function(id){var w=winById(id),sec=$('w-'+id),r=document.querySelector('[data-r="'+id+'"]');if(!w||!sec)return;var h=!winShow(w);if(sec.hidden!==h){sec.hidden=h;if(r)r.hidden=h}});
 }
 setInterval(gateTick,1500);
 function winShow(w){var g=curGroup();return (!w.g||!g||w.g.indexOf(g)>-1)&&(!w.only||perfil()===w.only)&&!(w.id==='iodi'&&ageM()!==null&&ageM()>=48)&&!((w.id==='clap'||w.id==='adol')&&ageM()!==null&&ageM()<120)&&!(w.id==='calc'&&mergeOn())&&!gateHide(w.id)}
@@ -653,7 +658,7 @@ function applyGroup(m){
  var g=curGroup();
  W.forEach(function(w){var show=winShow(w);var sec=$('w-'+w.id),r=document.querySelector('[data-r="'+w.id+'"]');if(sec)sec.hidden=!show;if(r)r.hidden=!show});
  applyOrder();mergeCalc();
- if(g!==LASTG){LASTG=g;if(g==='n'&&MED.indexOf(perfil())>-1&&$('b-nac'))toggle('nac',true)}
+ if(g!==LASTG){LASTG=g;if(g==='p'&&perfil()==='nutricion'&&$('b-emb'))toggle('emb',true);if(g==='n'&&MED.indexOf(perfil())>-1&&$('b-nac'))toggle('nac',true)}
  var t=$('grp-t');if(t)t.textContent=g==='a'?'Legajo de adultos (20 años o más)':g==='p'?'Legajo de embarazada':g==='n'?'Legajo de 0 a 5 años':g==='e'?'Legajo de 6 a 19 años':'Legajo (cargue la fecha de nacimiento)';
 }
 
@@ -1003,7 +1008,8 @@ function calcSync(){
   setv(d,'sexo',P.sex==='M'?'m':P.sex==='F'?'f':'');
   if(m!==null){if(ped){setv(d,'ea',String(Math.floor(m/12)));setv(d,'em',String(m%12))}else setv(d,'edad',String(Math.floor(m/12)))}
   var w='',h='',c='';
-  if(a){var g=function(i){var e=a.getElementById(i);return e?e.value:''};w=g('es-w')||g('lc-w');h=g('es-h')||g('lc-h');c=g('es-wc')}
+  if(mergeHost()==='emb'){var fe=document.querySelector('#b-emb iframe'),ae=fe?fe.contentDocument:null;if(ae){var ge=function(i){var e=ae.getElementById(i);return e?e.value:''};w=ge('em-wpre');h=ge('em-h')}a=ae}
+  else if(a){var g=function(i){var e=a.getElementById(i);return e?e.value:''};w=g('es-w')||g('lc-w');h=g('es-h')||g('lc-h');c=g('es-wc')}
   var key=[P.sex,m,w,h,c].join('|');
   if(key!==CS.last){CS.last=key;if(a){if(h)setv(d,'met','t');setv(d,'peso',w);setv(d,'talla',h);setv(d,'cint',c);if(w&&h){var b=d.getElementById('calc');if(b)b.click()}}}
  }catch(e){}
@@ -1030,6 +1036,13 @@ function patientClean(h){
  t.querySelectorAll('small').forEach(function(e){if(/Control traído de la planilla/.test(e.textContent))e.remove()});
  return t.innerHTML;
 }
+function calcPart(titulo){
+ var cf=document.querySelector('#b-calc iframe');if(!mergeOn()||!cf)return {h:'',c:''};
+ try{var cd=cf.contentDocument,rc=cd.getElementById('rc'),gc=cd.getElementById('gc');
+  if(rc&&!rc.hidden&&rc.querySelector('.kpis,.kp,.big,div')){var cb=rc.outerHTML.replace(/\shidden(=""|="hidden")?/,'');if(gc&&!gc.hidden)cb+=gc.outerHTML.replace(/\shidden(=""|="hidden")?/,'');
+   var tmp=document.createElement('div');tmp.innerHTML=cb;[].forEach.call(tmp.querySelectorAll('svg[aria-label^="IMC para la edad"],#nt,#gc .note'),function(e){e.remove()});
+   return {h:'<div class="lbl" style="margin:18px 0 6px">'+titulo+'</div>'+tmp.innerHTML,c:[].map.call(cd.querySelectorAll('style'),function(x){return x.outerHTML}).join('')}}}catch(e){}
+ return {h:'',c:''}}
 function openLab(){
  var fr=document.querySelector('#b-lab iframe');
  if(!fr){toggle('lab',true);setTimeout(openLab,1800);return}
@@ -1051,7 +1064,7 @@ function openGen(id){
  var d;try{d=fr.contentDocument}catch(e){return}
  var css=[].map.call(d.querySelectorAll('style'),function(x){return x.outerHTML}).join(''),b='',ok=false;
  b+='<h2 style="margin:0 0 4px">'+esc(P.nom||'Paciente')+(P.cod?' · '+esc(P.cod):'')+'</h2><p class="sub" style="margin:0 0 12px">'+esc(ageTxt())+(P.sex?' · '+(P.sex==='F'?'mujer':'varón'):'')+'</p>';
- if(id==='emb'){var r=d.getElementById('em-result');ok=r&&r.querySelector('.kpis,svg');if(ok)b+='<div class="card">'+r.innerHTML+'</div>';$('big-t').textContent='Embarazo: valoración y ganancia de peso'}
+ if(id==='emb'){var r=d.getElementById('em-result');ok=r&&r.querySelector('.kpis,svg');if(ok){b+='<div class="card">'+r.innerHTML+'</div>';var cq=calcPart('IMC pregestacional (imagen representativa)');b+=cq.h;css+=cq.c}$('big-t').textContent='Embarazo: valoración y ganancia de peso'}
  else{var rc=d.getElementById('rc'),gc=d.getElementById('gc');ok=rc&&!rc.hidden&&rc.querySelector('.kpis,.kp,.big,div');if(ok){b+=rc.outerHTML.replace(/\shidden(=""|="hidden")?/,'');if(gc&&!gc.hidden)b+=gc.outerHTML.replace(/\shidden(=""|="hidden")?/,'')};if(ok&&mergeOn()){var tmp=document.createElement('div');tmp.innerHTML=b;[].forEach.call(tmp.querySelectorAll('svg[aria-label^="IMC para la edad"],#nt,#gc .note'),function(e){e.remove()});b=tmp.innerHTML};$('big-t').textContent='Antropometría y estado nutricional'}
  if(!ok)b+='<p class="sub">Todavía no hay mediciones calculadas para mostrar.</p>';
  b=patientClean(b);
@@ -1072,12 +1085,7 @@ function openBig(){
  [].forEach.call(ch,function(c){var l=c.previousElementSibling;g+='<div style="min-width:0">'+(l&&l.classList.contains('lbl')?l.outerHTML:'')+c.outerHTML+'</div>'});
  if(g)b+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:18px;margin-top:10px">'+g+'</div>';
  var iv=d.querySelector('#es-vel .tw');if(iv)b+='<div class="lbl" style="margin:16px 0 4px">Detalle por intervalos</div>'+iv.outerHTML;
- /* 5 a 19 años (calculadora integrada): las siluetas de IMC y las recomendaciones salen en el mismo «Mostrar al paciente» */
- if(mergeOn()){var cf=document.querySelector('#b-calc iframe');if(cf){try{var cd=cf.contentDocument,rc=cd.getElementById('rc'),gc=cd.getElementById('gc');
-  if(rc&&!rc.hidden&&rc.querySelector('.kpis,.kp,.big,div')){var cb=rc.outerHTML.replace(/\shidden(=""|="hidden")?/,'');if(gc&&!gc.hidden)cb+=gc.outerHTML.replace(/\shidden(=""|="hidden")?/,'');
-   var tmp=document.createElement('div');tmp.innerHTML=cb;[].forEach.call(tmp.querySelectorAll('svg[aria-label^="IMC para la edad"],#nt,#gc .note'),function(e){e.remove()});
-   b+='<div class="lbl" style="margin:18px 0 6px">Estado nutricional, imágenes y recomendaciones</div>'+tmp.innerHTML;
-   css+=[].map.call(cd.querySelectorAll('style'),function(x){return x.outerHTML}).join('')}}catch(e){}}}
+ var cp=calcPart('Estado nutricional, imágenes y recomendaciones');b+=cp.h;css+=cp.c;
  b=patientClean(b);
  var abs=new URL('../shared/ds.css',location.href).href;
  $('big-f').srcdoc='<!doctype html><html lang="es" data-ds="clinic"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+css+'<link rel="stylesheet" href="'+abs+'"><style>body{padding:16px 20px;background:#fff!important}svg{max-width:100%;height:auto}input,select,textarea,button,.actions,.noprint,[data-gp],#guardar{display:none!important}[hidden]{display:none!important}</style></head><body>'+b+'</body></html>';
