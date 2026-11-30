@@ -26,9 +26,10 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:6px 8px
 svg text{font:11px sans-serif;fill:#566b7d}
 @media print{header button,.noprint,#login{display:none!important}body{background:#fff}.card{break-inside:avoid;border-color:#bbb}}
 </style><script src="../shared/ds.js"></script><link rel="stylesheet" href="../shared/ds.css"></head><body>
-<header><h1>Panel de jefatura · Centro de Salud N.º 61 Solidaridad</h1><p>Estadísticas de las herramientas: solo recuentos y porcentajes. No muestra DNI, nombres ni domicilios.</p></header>
+<header style="display:flex;align-items:center;gap:12px"><img src="../assets/icons/estadisticas.webp" alt="" width="52" height="52" style="flex:none"><div><h1>Panel de jefatura · Centro de Salud N.º 61 Solidaridad</h1><p>Estadísticas de las herramientas: solo recuentos y porcentajes. No muestra DNI, nombres ni domicilios.</p></div></header>
 <main>
 <section class="card" id="login">
+ <p class="noprint" style="margin:0 0 8px"><a href="../" style="color:var(--teal);font-weight:700;text-decoration:none">← Volver al menú</a></p>
  <h2>Acceso</h2>
  <label for="u">Dirección del script de la planilla (termina en /exec)</label><input id="u" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
  <label for="k">Clave de jefatura</label><input id="k" type="password" autocomplete="off">

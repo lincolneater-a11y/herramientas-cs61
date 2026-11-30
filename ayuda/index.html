@@ -23,10 +23,16 @@ mark{background:#ffe08a}.empty{display:none;padding:14px;text-align:center;color
 <p class="empty" id="none">No hay resultados. Pruebe con otra palabra o descargue el manual completo.</p>
 <div id="list">
 <details open><summary>Empezar en tres pasos</summary><div>
-<ol><li><b>Elija su profesión</b> la primera vez (Nutrición, Enfermería, Agente sanitario, Medicina u Otro perfil). Puede cambiarla con «Cambiar perfil».</li>
+<ol><li><b>Elija su profesión</b> la primera vez (Nutrición, Enfermería, Agente sanitario, Medicina, Jefatura u Otro perfil). Puede cambiarla con «Cambiar perfil».</li>
 <li><b>Abra la Historia clínica compartida</b> si va a atender a una persona: carga los datos una sola vez y se copian a todas las ventanas.</li>
 <li><b>Use las herramientas de «Para tu trabajo»</b> cuando necesite algo suelto (una calculadora, el calendario de vacunas, la visita domiciliaria). «Ver todas las herramientas» muestra el resto.</li></ol>
 <p class="note">Los resultados orientan: no reemplazan el criterio profesional. El diagnóstico y el plan los define y valida el profesional.</p></div></details>
+
+<details><summary>Perfil de jefatura y estadísticas del centro</summary><div>
+<ol><li>Elija <b>Jefatura</b> al entrar. El menú muestra: Historia clínica compartida (solo para ver), Registro cardiovascular, Laboratorio (solo ver resultados) y <b>Estadísticas del centro</b>.</li>
+<li>En <b>Estadísticas del centro</b> se escribe la <b>clave de jefatura</b> (la dirección del script ya viene cargada). Se ven recuentos y porcentajes por período; nunca DNI, nombres ni domicilios.</li>
+<li>La clave sólo se usa para esa consulta: no se guarda en el equipo y se olvida al cerrar la pestaña. Se puede imprimir o guardar en PDF.</li></ol>
+<p class="note">En la Historia clínica compartida este perfil consulta sin editar. Para cambiar la clave de jefatura se modifica la propiedad <b>JEFATURA_KEY</b> del script de la planilla.</p></div></details>
 
 <details><summary>Historia clínica compartida: cómo se usa</summary><div>
 <ol><li>Escriba el <b>DNI</b> y toque <b>«Buscar en la planilla»</b>: trae el código, el nombre, la fecha de nacimiento y el sexo. Si la persona es nueva, complete los datos a mano.</li>
