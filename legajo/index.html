@@ -599,7 +599,7 @@ function mergeOn(){return curGroup()==='e'&&(MED.indexOf(perfil())>-1||perfil()=
 function mergeCalc(){
  var on=mergeOn(),cb=$('b-calc'),ab=$('b-antro'),slot=$('calc-slot');if(!cb||!ab)return;
  if(on&&ab.getAttribute('data-ready')){
-  if(!slot){slot=document.createElement('div');slot.id='calc-slot';slot.className='calc-slot';slot.innerHTML='<div class="cs-h"><b>Imágenes y recomendaciones del IMC</b><button class="btn small" data-gen="calc" type="button">Mostrar al paciente</button></div>';ab.appendChild(slot)}
+  if(!slot){slot=document.createElement('div');slot.id='calc-slot';slot.className='calc-slot';slot.innerHTML='<div class="cs-h"><b>Imágenes y recomendaciones del IMC</b><span class="sub">Se muestran al paciente con el botón de Antropometría y crecimiento</span></div>';ab.appendChild(slot)}
   if(cb.parentNode!==slot){slot.appendChild(cb);cb.hidden=false;if(!cb.getAttribute('data-ready')){cb.setAttribute('data-ready','1');mkFrame(winById('calc'),cb)}}
   putX('calc');
  }else if(!on&&slot){var w=$('w-calc');if(w){cb.hidden=true;cb.removeAttribute('data-ready');cb.innerHTML='';w.appendChild(cb)}slot.remove()}
@@ -1072,9 +1072,15 @@ function openBig(){
  [].forEach.call(ch,function(c){var l=c.previousElementSibling;g+='<div style="min-width:0">'+(l&&l.classList.contains('lbl')?l.outerHTML:'')+c.outerHTML+'</div>'});
  if(g)b+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:18px;margin-top:10px">'+g+'</div>';
  var iv=d.querySelector('#es-vel .tw');if(iv)b+='<div class="lbl" style="margin:16px 0 4px">Detalle por intervalos</div>'+iv.outerHTML;
+ /* 5 a 19 años (calculadora integrada): las siluetas de IMC y las recomendaciones salen en el mismo «Mostrar al paciente» */
+ if(mergeOn()){var cf=document.querySelector('#b-calc iframe');if(cf){try{var cd=cf.contentDocument,rc=cd.getElementById('rc'),gc=cd.getElementById('gc');
+  if(rc&&!rc.hidden&&rc.querySelector('.kpis,.kp,.big,div')){var cb=rc.outerHTML.replace(/\shidden(=""|="hidden")?/,'');if(gc&&!gc.hidden)cb+=gc.outerHTML.replace(/\shidden(=""|="hidden")?/,'');
+   var tmp=document.createElement('div');tmp.innerHTML=cb;[].forEach.call(tmp.querySelectorAll('svg[aria-label^="IMC para la edad"],#nt,#gc .note'),function(e){e.remove()});
+   b+='<div class="lbl" style="margin:18px 0 6px">Estado nutricional, imágenes y recomendaciones</div>'+tmp.innerHTML;
+   css+=[].map.call(cd.querySelectorAll('style'),function(x){return x.outerHTML}).join('')}}catch(e){}}}
  b=patientClean(b);
  var abs=new URL('../shared/ds.css',location.href).href;
- $('big-f').srcdoc='<!doctype html><html lang="es" data-ds="clinic"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+css+'<link rel="stylesheet" href="'+abs+'"><style>body{padding:16px 20px;background:#fff!important}svg{max-width:100%;height:auto}</style></head><body>'+b+'</body></html>';
+ $('big-f').srcdoc='<!doctype html><html lang="es" data-ds="clinic"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+css+'<link rel="stylesheet" href="'+abs+'"><style>body{padding:16px 20px;background:#fff!important}svg{max-width:100%;height:auto}input,select,textarea,button,.actions,.noprint,[data-gp],#guardar{display:none!important}[hidden]{display:none!important}</style></head><body>'+b+'</body></html>';
  var dl=$('big');if(dl.showModal)dl.showModal();else dl.setAttribute('open','');
 }
 document.addEventListener('click',function(e){var t=e.target;if(t&&t.id==='big-open')openBig();if(t&&t.id==='lab-show')openLab();if(t&&t.getAttribute&&t.getAttribute('data-gen'))openGen(t.getAttribute('data-gen'));if(t&&t.id==='big-x'){var dl=$('big');dl.close?dl.close():dl.removeAttribute('open')}if(t&&t.id==='big-p'){try{$('big-f').contentWindow.print()}catch(x){}}});
