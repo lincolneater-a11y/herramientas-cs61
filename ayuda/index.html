@@ -199,4 +199,5 @@ mark{background:#ffe08a}.empty{display:none;padding:14px;text-align:center;color
 (function(){var q=document.getElementById('q'),L=document.getElementById('list'),N=document.getElementById('none');
 q.addEventListener('input',function(){var t=q.value.trim().toLowerCase(),n=0;L.querySelectorAll('details').forEach(function(d){var m=!t||d.textContent.toLowerCase().indexOf(t)>-1;d.style.display=m?'':'none';if(t&&m){d.open=true;n++}else if(!t){d.open=d===L.querySelector('details')}});N.style.display=t&&!n?'block':'none'})})();
 </script><style id="cs61-print">@page{margin:0}@media print{html,body{margin:0!important}body{padding:12mm!important;box-decoration-break:clone;-webkit-box-decoration-break:clone}}</style>
+<script src="../egg.js"></script>
 </body></html>
