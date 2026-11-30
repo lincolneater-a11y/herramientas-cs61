@@ -539,7 +539,7 @@ setInterval(function(){if($('res').getAttribute('data-ready'))summary(false);if(
 /* ---------- perfil: permisos visuales (sin clave) ---------- */
 var PERF_N={nutricion:'Nutrición',enfermeria:'Enfermería',aps:'Agente sanitario (APS)',pediatria:'Medicina · Pediatría',clinica:'Medicina · Clínica',gineco:'Medicina · Ginecología y obstetricia',medicina:'Medicina · Otra especialidad',bioquimica:'Bioquímica / laboratorio',jefatura:'Jefatura',otro:'Otro perfil'};
 var MED=['pediatria','medicina','gineco','clinica','enfermeria'];
-var EDIT={ta:Object.keys(PERF_N).filter(function(k){return k!=='bioquimica'&&k!=='jefatura'}),adol:MED,clap:MED,tanner:['pediatria'],nac:MED,cpn:MED,rsk:MED,adu:MED.concat(['nutricion']),alim:MED.concat(['nutricion']),lab:['bioquimica']};
+var EDIT={ta:Object.keys(PERF_N).filter(function(k){return k!=='bioquimica'&&k!=='jefatura'}),adol:MED,clap:MED,tanner:['pediatria'],nac:MED,cpn:MED,rsk:MED,adu:MED.concat(['nutricion']),alim:MED,lab:['bioquimica']};
 function perfil(){try{return localStorage.getItem('cs61_perfil')||''}catch(e){return ''}}
 function canEdit(k){var p=perfil();return !p||(EDIT[k]||[]).indexOf(p)>-1}
 function roMsg(k){var p=perfil();return 'Su perfil ('+(PERF_N[p]||p)+') ve este apartado sin editarlo.'+(k==='lab'?' El laboratorio lo carga el perfil de bioquímica.':'')}
@@ -565,6 +565,13 @@ function roFrames(){
   else if(key&&LBQ.find===key&&LBQ.load!==key&&Date.now()-LBQ.t>1500){var ld=dl.querySelector('#lb-hist [data-load]');if(ld){LBQ.load=key;ld.click()}else if(Date.now()-LBQ.t>6000)LBQ.load=key}
  }catch(e){}}
  ['adol','clap'].forEach(function(k){roNative(k,k==='adol'?'ad-body':'cl-body')});
+ ['nac','alim'].forEach(function(k){roNative(k,LID[k]+'-body')});
+ if(nutN()){var fv=document.querySelector('#b-vac iframe');if(fv){try{var dv=fv.contentDocument;if(dv.getElementById('v-find')){
+  dv.querySelectorAll('input,select,textarea,button').forEach(function(e){if(['v-dni','v-find'].indexOf(e.id)>-1)return;e.disabled=true});
+  ['v-save','v-cl'].forEach(function(id){var x=dv.getElementById(id);if(x)x.style.display='none'});
+  if(!dv.getElementById('ro-vac')){var m=dv.createElement('p');m.id='ro-vac';m.style.cssText='margin:8px 0;padding:8px 12px;border-radius:8px;background:#eef2f7;color:#14304f;font-weight:700';m.textContent='Solo lectura: aquí se ven los datos de vacunación que cargaron otros profesionales. '+roMsg('vac');var h=dv.querySelector('main,.wrap')||dv.body;h.insertBefore(m,h.firstChild)}
+  var key=(P.cod||P.dni||'').trim();if(key&&VACN.f!==key&&cfg()){var di=dv.getElementById('v-dni');if(di){di.value=key;VACN.f=key;dv.getElementById('v-find').click()}}
+ }}catch(e){}}}
 }
 function perfBar(){
  var w=$('wins'),mid=document.createElement('div');mid.className='mid';mid.style.cssText='min-width:0';
@@ -585,6 +592,7 @@ function curGroup(){var m=ageM();return P.emb==='1'?'p':(m===null?'':(m<72?'n':(
 var ORD_ADU={nutricion:['calc','req','ta','cv','lab','adu','vac','fam']};
 ['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_ADU[k]=['adu','calc','ta','lab','cv','vac','fam']});
 var ORD_N={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_N[k]=['nac','antro','ta','lab','alim','iodi','ctl','vac','fam']});
+ORD_N.nutricion=['antro','nac','alim','ta','lab','vac','iodi','ctl','fam'];
 var LASTG='';var ORD_E={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_E[k]=['clap','antro','ta','adol','lab','cv','ctl','vac','fam']});
 function mergeOn(){return curGroup()==='e'&&MED.indexOf(perfil())>-1}
 function mergeCalc(){
@@ -617,11 +625,29 @@ function applyOrder(){
  if(t)t.textContent=f?'Test FINDRISC (riesgo de diabetes tipo 2)':'Registro cardiovascular (ECV y FINDRISC)';
  if(rl)rl.lastChild.textContent=f?'Test FINDRISC':'Registro cardiovascular';
  var cw=$('c-cv');
+ [['nac','Antecedentes: recién nacido y primera infancia'],['alim','Antecedentes: alimentación']].forEach(function(a){var ss=$('w-'+a[0]),tt=ss&&ss.querySelector('.wt span'),rr=document.querySelector('[data-r="'+a[0]+'"]'),w0=winById(a[0]);if(!w0)return;if(!w0.t0)w0.t0=w0.t;var nt=nutN()?a[1]:w0.t0;if(tt)tt.textContent=nt;if(rr)rr.lastChild.textContent=nt});
  putX('cv');putX('calc');putX('antro');
 }
+/* nutrición 0 a 5 años: antecedentes, vacunas y familia solo se ven si otro profesional ya cargó datos (solo lectura) */
+function nutN(){return perfil()==='nutricion'&&curGroup()==='n'}
+var VACN={cod:'',n:0};
+function vacCheck(){var cod=legCode();if(!cod||!cfg()||VACN.cod===cod)return;VACN={cod:cod,n:0};post(cfg().key,{vacget:{codigo:cod}}).then(function(j){if(VACN.cod===cod)VACN.n=((j&&j.visitas)||[]).length}).catch(function(){})}
+function hasLeg(k){return !!(LEG&&LEG[k]&&Object.keys(LEG[k]).length)}
+function gateHide(id){
+ if(!nutN())return false;
+ if(id==='req'||id==='iodi')return true; /* requerimientos y recuperación ya están dentro de Antropometría; el IODI no guarda datos */
+ if(id==='nac'||id==='alim')return !hasLeg(id);
+ if(id==='vac')return !(VACN.cod===legCode()&&VACN.n>0);
+ if(id==='fam')return !(FAM.p&&FAM.p.length);
+ return false}
+function gateTick(){
+ if(!nutN())return;vacCheck();
+ ['nac','alim','vac','fam','req','iodi'].forEach(function(id){var w=winById(id),sec=$('w-'+id),r=document.querySelector('[data-r="'+id+'"]');if(!w||!sec)return;var h=gateHide(id);if(sec.hidden!==h){sec.hidden=h;if(r)r.hidden=h}});
+}
+setInterval(gateTick,1500);
 function applyGroup(m){
  var g=curGroup();
- W.forEach(function(w){var show=(!w.g||!g||w.g.indexOf(g)>-1)&&(!w.only||perfil()===w.only)&&!(w.id==='iodi'&&ageM()!==null&&ageM()>=48)&&!((w.id==='clap'||w.id==='adol')&&ageM()!==null&&ageM()<120)&&!(w.id==='calc'&&mergeOn());var sec=$('w-'+w.id),r=document.querySelector('[data-r="'+w.id+'"]');if(sec)sec.hidden=!show;if(r)r.hidden=!show});
+ W.forEach(function(w){var show=(!w.g||!g||w.g.indexOf(g)>-1)&&(!w.only||perfil()===w.only)&&!(w.id==='iodi'&&ageM()!==null&&ageM()>=48)&&!((w.id==='clap'||w.id==='adol')&&ageM()!==null&&ageM()<120)&&!(w.id==='calc'&&mergeOn())&&!gateHide(w.id);var sec=$('w-'+w.id),r=document.querySelector('[data-r="'+w.id+'"]');if(sec)sec.hidden=!show;if(r)r.hidden=!show});
  applyOrder();mergeCalc();
  if(g!==LASTG){LASTG=g;if(g==='n'&&MED.indexOf(perfil())>-1&&$('b-nac'))toggle('nac',true)}
  var t=$('grp-t');if(t)t.textContent=g==='a'?'Legajo de adultos (20 años o más)':g==='p'?'Legajo de embarazada':g==='n'?'Legajo de 0 a 5 años':g==='e'?'Legajo de 6 a 19 años':'Legajo (cargue la fecha de nacimiento)';
