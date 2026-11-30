@@ -594,7 +594,8 @@ var ORD_ADU={nutricion:['calc','req','ta','cv','lab','adu','vac','fam']};
 var ORD_N={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_N[k]=['nac','antro','ta','lab','alim','iodi','ctl','vac','fam']});
 ORD_N.nutricion=['antro','nac','alim','ta','lab','vac','iodi','ctl','fam'];
 var LASTG='';var ORD_E={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_E[k]=['clap','antro','ta','adol','lab','cv','ctl','vac','fam']});
-function mergeOn(){return curGroup()==='e'&&MED.indexOf(perfil())>-1}
+ORD_E.nutricion=['antro','adol','clap','ta','lab','ctl','vac','fam','cv'];
+function mergeOn(){return curGroup()==='e'&&(MED.indexOf(perfil())>-1||perfil()==='nutricion')}
 function mergeCalc(){
  var on=mergeOn(),cb=$('b-calc'),ab=$('b-antro'),slot=$('calc-slot');if(!cb||!ab)return;
  if(on&&ab.getAttribute('data-ready')){
@@ -603,7 +604,7 @@ function mergeCalc(){
   putX('calc');
  }else if(!on&&slot){var w=$('w-calc');if(w){cb.hidden=true;cb.removeAttribute('data-ready');cb.innerHTML='';w.appendChild(cb)}slot.remove()}
 }
-function soloFind(){return curGroup()==='a'&&perfil()==='nutricion'}
+function soloFind(){return (curGroup()==='a'||curGroup()==='e')&&perfil()==='nutricion'}
 function soloAdu(){return curGroup()==='a'}
 function putX(id){
  var b=$('b-'+id),fr=b&&b.querySelector('iframe'),d;if(!fr)return;
@@ -625,29 +626,32 @@ function applyOrder(){
  if(t)t.textContent=f?'Test FINDRISC (riesgo de diabetes tipo 2)':'Registro cardiovascular (ECV y FINDRISC)';
  if(rl)rl.lastChild.textContent=f?'Test FINDRISC':'Registro cardiovascular';
  var cw=$('c-cv');
- [['nac','Antecedentes: recién nacido y primera infancia'],['alim','Antecedentes: alimentación']].forEach(function(a){var ss=$('w-'+a[0]),tt=ss&&ss.querySelector('.wt span'),rr=document.querySelector('[data-r="'+a[0]+'"]'),w0=winById(a[0]);if(!w0)return;if(!w0.t0)w0.t0=w0.t;var nt=nutN()?a[1]:w0.t0;if(tt)tt.textContent=nt;if(rr)rr.lastChild.textContent=nt});
+ [['nac','Antecedentes: recién nacido y primera infancia'],['alim','Antecedentes: alimentación'],['adol','Antecedentes: psicoemocional y sexualidad'],['clap','Antecedentes: ficha del adolescente (CLAP)']].forEach(function(a){var ss=$('w-'+a[0]),tt=ss&&ss.querySelector('.wt span'),rr=document.querySelector('[data-r="'+a[0]+'"]'),w0=winById(a[0]);if(!w0)return;if(!w0.t0)w0.t0=w0.t;var nt=nutN()?a[1]:w0.t0;if(tt)tt.textContent=nt;if(rr)rr.lastChild.textContent=nt});
  putX('cv');putX('calc');putX('antro');
 }
 /* nutrición 0 a 5 años: antecedentes, vacunas y familia solo se ven si otro profesional ya cargó datos (solo lectura) */
-function nutN(){return perfil()==='nutricion'&&curGroup()==='n'}
+function nutN(){return perfil()==='nutricion'&&(curGroup()==='n'||curGroup()==='e')}
 var VACN={cod:'',n:0};
 function vacCheck(){var cod=legCode();if(!cod||!cfg()||VACN.cod===cod)return;VACN={cod:cod,n:0};post(cfg().key,{vacget:{codigo:cod}}).then(function(j){if(VACN.cod===cod)VACN.n=((j&&j.visitas)||[]).length}).catch(function(){})}
 function hasLeg(k){return !!(LEG&&LEG[k]&&Object.keys(LEG[k]).length)}
 function gateHide(id){
  if(!nutN())return false;
- if(id==='req'||id==='iodi')return true; /* requerimientos y recuperación ya están dentro de Antropometría; el IODI no guarda datos */
+ if(id==='req'||id==='iodi')return true;
+ if(id==='adol')return !(Object.keys(AD.psico||{}).length||Object.keys(AD.sexo||{}).length);
+ if(id==='clap')return !Object.keys((CL&&CL.v)||{}).length; /* requerimientos y recuperación ya están dentro de Antropometría; el IODI no guarda datos */
  if(id==='nac'||id==='alim')return !hasLeg(id);
  if(id==='vac')return !(VACN.cod===legCode()&&VACN.n>0);
  if(id==='fam')return !(FAM.p&&FAM.p.length);
  return false}
 function gateTick(){
  if(!nutN())return;vacCheck();
- ['nac','alim','vac','fam','req','iodi'].forEach(function(id){var w=winById(id),sec=$('w-'+id),r=document.querySelector('[data-r="'+id+'"]');if(!w||!sec)return;var h=gateHide(id);if(sec.hidden!==h){sec.hidden=h;if(r)r.hidden=h}});
+ ['nac','alim','adol','clap','vac','fam','req','iodi'].forEach(function(id){var w=winById(id),sec=$('w-'+id),r=document.querySelector('[data-r="'+id+'"]');if(!w||!sec)return;var h=!winShow(w);if(sec.hidden!==h){sec.hidden=h;if(r)r.hidden=h}});
 }
 setInterval(gateTick,1500);
+function winShow(w){var g=curGroup();return (!w.g||!g||w.g.indexOf(g)>-1)&&(!w.only||perfil()===w.only)&&!(w.id==='iodi'&&ageM()!==null&&ageM()>=48)&&!((w.id==='clap'||w.id==='adol')&&ageM()!==null&&ageM()<120)&&!(w.id==='calc'&&mergeOn())&&!gateHide(w.id)}
 function applyGroup(m){
  var g=curGroup();
- W.forEach(function(w){var show=(!w.g||!g||w.g.indexOf(g)>-1)&&(!w.only||perfil()===w.only)&&!(w.id==='iodi'&&ageM()!==null&&ageM()>=48)&&!((w.id==='clap'||w.id==='adol')&&ageM()!==null&&ageM()<120)&&!(w.id==='calc'&&mergeOn())&&!gateHide(w.id);var sec=$('w-'+w.id),r=document.querySelector('[data-r="'+w.id+'"]');if(sec)sec.hidden=!show;if(r)r.hidden=!show});
+ W.forEach(function(w){var show=winShow(w);var sec=$('w-'+w.id),r=document.querySelector('[data-r="'+w.id+'"]');if(sec)sec.hidden=!show;if(r)r.hidden=!show});
  applyOrder();mergeCalc();
  if(g!==LASTG){LASTG=g;if(g==='n'&&MED.indexOf(perfil())>-1&&$('b-nac'))toggle('nac',true)}
  var t=$('grp-t');if(t)t.textContent=g==='a'?'Legajo de adultos (20 años o más)':g==='p'?'Legajo de embarazada':g==='n'?'Legajo de 0 a 5 años':g==='e'?'Legajo de 6 a 19 años':'Legajo (cargue la fecha de nacimiento)';
