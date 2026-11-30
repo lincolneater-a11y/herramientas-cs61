@@ -578,20 +578,22 @@ function curGroup(){var m=ageM();return P.emb==='1'?'p':(m===null?'':(m<72?'n':(
 
 /* adultos en el perfil de nutrición: orden propio, calculadora solo de adultos y solo FINDRISC */
 var ORD_ADU={nutricion:['calc','req','cv','lab','adu','vac','fam']};
+var ORD_N={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_N[k]=['nac','antro','lab','alim','iodi','ctl','vac','fam']});
+var LASTG='';
 function soloFind(){return curGroup()==='a'&&perfil()==='nutricion'}
 function soloAdu(){return curGroup()==='a'}
 function putX(id){
  var b=$('b-'+id),fr=b&&b.querySelector('iframe'),d;if(!fr)return;
  try{d=fr.contentDocument}catch(e){return}if(!d||!d.head)return;
  var old=d.getElementById('xcss');if(old)old.remove();
- var css=id==='calc'&&soloAdu()?'.tabs{display:none!important}':(id==='cv'&&soloFind()?'.tabs{display:none!important}':'');
+ var css=id==='calc'&&soloAdu()?'.tabs{display:none!important}':(id==='cv'&&soloFind()?'.tabs{display:none!important}':(id==='antro'&&MED.indexOf(perfil())>-1?'#lc-feed{display:none!important}':''));
  if(css){var st=d.createElement('style');st.id='xcss';st.textContent=css;d.head.appendChild(st)}
  if(id==='cv'&&soloFind()){try{if(fr.contentWindow.location.hash!=='#findrisc')fr.contentWindow.location.hash='#findrisc'}catch(e){}}
  if(id==='calc'&&soloAdu()){try{var ta=d.getElementById('tA');if(ta&&ta.getAttribute('aria-pressed')!=='true')ta.click()}catch(e){}}
  fit(fr);
 }
 function applyOrder(){
- var o=(curGroup()==='a'&&ORD_ADU[perfil()])||[],n=o.length;
+ var gg=curGroup(),o=(gg==='a'&&ORD_ADU[perfil()])||(gg==='n'&&ORD_N[perfil()])||[],n=o.length;
  W.forEach(function(w,i){
   var k=o.indexOf(w.id),pos=k>-1?k:n+i,sec=$('w-'+w.id),rl=document.querySelector('[data-r="'+w.id+'"]');
   if(sec)sec.style.order=pos;if(rl)rl.style.order=pos;
@@ -600,12 +602,13 @@ function applyOrder(){
  if(t)t.textContent=f?'Test FINDRISC (riesgo de diabetes tipo 2)':'Registro cardiovascular (ECV y FINDRISC)';
  if(rl)rl.lastChild.textContent=f?'Test FINDRISC':'Registro cardiovascular';
  var cw=$('c-cv');
- putX('cv');putX('calc');
+ putX('cv');putX('calc');putX('antro');
 }
 function applyGroup(m){
  var g=curGroup();
- W.forEach(function(w){var show=(!w.g||!g||w.g.indexOf(g)>-1)&&(!w.only||perfil()===w.only);var sec=$('w-'+w.id),r=document.querySelector('[data-r="'+w.id+'"]');if(sec)sec.hidden=!show;if(r)r.hidden=!show});
+ W.forEach(function(w){var show=(!w.g||!g||w.g.indexOf(g)>-1)&&(!w.only||perfil()===w.only)&&!(w.id==='iodi'&&ageM()!==null&&ageM()>=48);var sec=$('w-'+w.id),r=document.querySelector('[data-r="'+w.id+'"]');if(sec)sec.hidden=!show;if(r)r.hidden=!show});
  applyOrder();
+ if(g!==LASTG){LASTG=g;if(g==='n'&&MED.indexOf(perfil())>-1&&$('b-nac'))toggle('nac',true)}
  var t=$('grp-t');if(t)t.textContent=g==='a'?'Legajo de adultos (20 años o más)':g==='p'?'Legajo de embarazada':g==='n'?'Legajo de 0 a 5 años':g==='e'?'Legajo de 6 a 19 años':'Legajo (cargue la fecha de nacimiento)';
 }
 
