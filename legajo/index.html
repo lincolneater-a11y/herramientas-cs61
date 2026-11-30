@@ -117,7 +117,7 @@ var MAP={
  calc:{'nom':'nom'}
 };
 var W=[
- {id:'antro',t:'Antropometría y crecimiento',src:function(){var m=ageM();return '../crecimiento/#'+(m!==null&&m<60?'lactantes':'escolar')},open:true,g:'ne'},
+ {id:'antro',t:'Antropometría y crecimiento',src:function(){var m=ageM();return '../crecimiento/#'+(m!==null&&m<60?'lactantes':'escolar')},g:'ne'},
  {id:'ctl',t:'Controles de salud (cronograma 2025)',native:true,g:'ne'},
  {id:'nac',t:'Recién nacido y primera infancia',native:true,g:'n'},
  {id:'alim',t:'Alimentación',native:true,g:'n'},
@@ -203,7 +203,7 @@ function status(){
 function applyP(){readForm();if(P.emb==='1'&&!P.sex){P.sex='F';$('p-sex').value='F'}lsSet('cs61_leg',P);status();pushAll();loadAdol();loadLeg();if($('ctl-body'))drawCtl();summary(true)}
 $('p-apply').addEventListener('click',function(){applyP();$('p-msg').textContent='Datos cargados en las ventanas abiertas. Las que abra después también los reciben.'});
 ['p-dob','p-sex','p-emb'].forEach(function(i){$(i).addEventListener('change',function(){applyP()})});
-$('p-new').addEventListener('click',function(){P={dni:'',cod:'',nom:'',sex:'',dob:''};lsSet('cs61_leg',P);writeForm();AD.sexKeyOK=false;AD.key='';clearAdol();LEG=legInit();P.emb='';HISTR=[];TA=[];if(typeof drawTa==='function')drawTa();CTL_TODAY=false;['nac','alim','cpn','rsk','adu'].forEach(function(k){if($(LID[k]+'-body'))drawLeg(k)});if($('ctl-body'))drawCtl();tannerRef();DIRTY={dat:false,dx:false,tto:false};status();
+$('p-new').addEventListener('click',function(){P={dni:'',cod:'',nom:'',sex:'',dob:''};lsSet('cs61_leg',P);writeForm();AD.sexKeyOK=false;AD.key='';clearAdol();LEG=legInit();P.emb='';HISTR=[];TA=[];if(typeof drawTa==='function')drawTa();(function(){var e;if(e=$('ta-s'))e.value='';if(e=$('ta-d'))e.value='';if(e=$('ta-m'))e.textContent='';if(e=$('ta-f'))e.value=isoDate(new Date())})();CTL_TODAY=false;['nac','alim','cpn','rsk','adu'].forEach(function(k){if($(LID[k]+'-body'))drawLeg(k)});if($('ctl-body'))drawCtl();tannerRef();DIRTY={dat:false,dx:false,tto:false};status();
  document.querySelectorAll('.wb iframe').forEach(function(fr){if(fr.closest('#w-asist'))return;try{fr.contentWindow.location.reload()}catch(e){fr.src=fr.src}});
  var cd0=cFrame();if(cd0&&cd0.getElementById('rec-stop').hidden){var cc=cd0.getElementById('clr');cc.click();cc.click()}
  ['dat','dx','tto'].forEach(function(k){$('r-'+k).value=''});DIRTY={dat:false,dx:false,tto:false};setTimeout(function(){summary(true)},400);
@@ -613,6 +613,41 @@ function sexLine(){
  if(!AD.incS||!AD.sexKeyOK)return '';var parts=[];SEXO.forEach(function(it){var v=AD.sexo[it.k];if(v)parts.push(it.l.toLowerCase()+': '+String(v).toLowerCase())});
  return parts.length?'Salud sexual y reproductiva: '+parts.join('; ')+'.'+(AD.obsS?' '+AD.obsS:''):'';
 }
+/* ---------- códigos CIE-10 sugeridos (Acuario admite 4; se ofrece un 5.º de reserva) ---------- */
+function cieList(dxT,extra,cvT){
+ var g=curGroup();if(!g)return '';var p=perfil(),m=ageM(),nut=p==='nutricion',med=MED.indexOf(p)>-1,gin=p==='gineco',C=[],seen={};
+ var t=(dxT+'\n'+extra).toLowerCase().replace(/riesgo de sobrepeso/g,'rsp').replace(/riesgo de bajo peso/g,'rbp'),cv=String(cvT||'').toLowerCase();
+ function add(c,n,w,k){if(seen[c])return;seen[c]=1;if(k==='d')w+=nut?15:med?8:10;if(k==='n')w+=nut?28:0;if(k==='c')w+=med?22:nut?0:10;if(k==='e')w+=gin?30:10;C.push({c:c,n:n,w:w})}
+ var obes=/obesidad/.test(t),sobre=!obes&&/sobrepeso/.test(t),rsp=/rsp/.test(t);
+ if(g!=='p'){
+  if(obes){if(nut||g==='a'||true){add('E660','Obesidad debida a exceso de calorías (hiperalimentación)',nut?92:g==='a'?90:70,'d');add('E669','Obesidad, no especificada',nut?60:88,'d')}}
+  else if(sobre)add('E663','Sobrepeso',85,'d');
+ }else if(obes||sobre)add('O992','Enfermedades endocrinas, de la nutrición y metabólicas que complican el embarazo (obesidad o sobrepeso)',84,'e');
+ if(/emaciaci|desnutrici/.test(t))add('E46','Desnutrición proteicocalórica, no especificada',90,'d');
+ else if(/bajo peso/.test(t)||/rbp/.test(t))add('E46','Desnutrición proteicocalórica, no especificada (bajo peso; según criterio clínico)',78,'d');
+ if(/talla baja|baja talla|retraso de talla|talla\/edad[^.\n]*baja|velocidad[^.\n]*(enlentecida|baja)/.test(t))add('R628','Otros tipos de falta del desarrollo fisiológico normal esperado (talla baja o velocidad disminuida)',76,'d');
+ if(/anemia/.test(t))add('D649','Anemia, no especificada',72,'d');
+ var ta=taLine().toLowerCase();
+ if(ta){if(/hipertens|elevad|prehipert|estadio/.test(ta)&&!/normal/.test(ta.split('(')[1]||''))add('R030','Hallazgo de presión sanguínea elevada, sin diagnóstico de hipertensión',80,'d');else add('Z013','Examen de la presión sanguínea',38,'c')}
+ if(/findrisc/.test(cv))add('Z131','Examen especial de pesquisa de diabetes mellitus',72,'c');
+ if(/cardiovascular|ecv/.test(cv))add('Z136','Examen especial de pesquisa de trastornos cardiovasculares',66,'c');
+ if(g==='p'){
+  var e=extraEmb();
+  add(/riesgo alto|alto riesgo/.test(e)?'Z359':'Z349',/riesgo alto|alto riesgo/.test(e)?'Supervisión de embarazo de alto riesgo, sin otra especificación':'Supervisión de embarazo normal, sin otra especificación',82,'e');
+  if(/exceso|excesiv|por encima/.test(e))add('O260','Aumento excesivo de peso en el embarazo',86,'e');
+  if(/insuficiente|por debajo|baja ganancia/.test(e))add('O261','Aumento insuficiente de peso en el embarazo',86,'e');
+ }
+ add('Z713','Consulta para asesoramiento y supervisión dietética',60,'n');
+ if(obes||sobre||rsp)add('Z724','Dieta y hábitos alimentarios inapropiados',55,'n');
+ if(g==='n'||(g==='e'&&m!==null&&m<120))add('Z001','Control de salud de rutina del niño',76,'c');
+ else if(g==='e')add('Z003','Examen del estado de desarrollo del adolescente',76,'c');
+ else if(g==='a')add('Z000','Examen médico general',48,'c');
+ add('Z719','Consulta para asesoramiento, sin otra especificación',20,'x');
+ add('Z008','Otros exámenes generales',15,'x');
+ C.sort(function(a,b){return b.w-a.w});C=C.slice(0,5);
+ return 'Códigos CIE-10 sugeridos para Acuario (se cargan hasta 4; el 5.º queda de reserva):\n'+C.map(function(x,i){return (i+1)+'. '+x.c+' · '+x.n+(i===4?' (reserva)':'')}).join('\n');
+}
+function extraEmb(){return (embLine()||'').toLowerCase()}
 function summary(force){
  var a=(curGroup()==='p'||curGroup()==='a')?{dat:'',dx:'',tto:''}:fromAntro(),box=$('res');
  if(!box.getAttribute('data-ready')){
@@ -629,6 +664,8 @@ function summary(force){
  var dat=[a.dat,aduAntro(),legLine('adu'),taLine(),embLine(),legLine('cpn'),legLine('rsk'),legLine('nac'),legLine('alim'),(curGroup()==='p'||curGroup()==='a')?'':ctlLine(),famLine(),psicoLine(),sexLine(),clLine(),lab,vac].concat(cv.dat).filter(String).join('\n'),dx=[a.dx,imp].concat(cv.dx).filter(String).join('\n'),tto=[a.tto,ind].concat(cv.tto).filter(String).join('\n');
  var ca=consAcu();if(ca.dat)dat=dat+(dat?'\n':'')+ca.dat;if(ca.dx)dx=dx+(dx?'\n':'')+ca.dx;if(ca.tto)tto=tto+(tto?'\n':'')+ca.tto;
  if(AD.psico.ide==='Sí'||AD.psico.int==='Sí')tto=(tto?tto+'\n':'')+'Riesgo suicida referido: realizar evaluación inmediata e interconsulta con salud mental.';
+ var codRe=/^Códigos de la lista de Acuario a considerar:.*$/gm;dx=dx.replace(codRe,'').replace(/\n{2,}/g,'\n').trim();
+ var cvT=cv.dat.concat(cv.dx).join(' '),cl=cieList(dx,(curGroup()==='a'?aduAntro():'')+'\n'+embLine(),cvT);if(cl)dx=(dx?dx+'\n':'')+cl;
  var v={dat:dat,dx:dx,tto:tto};
  ['dat','dx','tto'].forEach(function(k){var e=$('r-'+k);if(!DIRTY[k]&&e.value!==v[k])e.value=v[k]});
  if(force)DIRTY={dat:false,dx:false,tto:false},['dat','dx','tto'].forEach(function(k){$('r-'+k).value=v[k]});
@@ -670,7 +707,7 @@ function roFrames(){
  }catch(e){}}
  ['adol','clap'].forEach(function(k){roNative(k,k==='adol'?'ad-body':'cl-body')});
  ['nac','alim','cpn','rsk'].forEach(function(k){roNative(k,LID[k]+'-body')});
- if(nutN()){var fv=document.querySelector('#b-vac iframe');if(fv){try{var dv=fv.contentDocument;if(dv.getElementById('v-find')){
+ if(nutN()||nutA()){var fv=document.querySelector('#b-vac iframe');if(fv){try{var dv=fv.contentDocument;if(dv.getElementById('v-find')){
   dv.querySelectorAll('input,select,textarea,button').forEach(function(e){if(['v-dni','v-find'].indexOf(e.id)>-1)return;e.disabled=true});
   ['v-save','v-cl'].forEach(function(id){var x=dv.getElementById(id);if(x)x.style.display='none'});
   if(!dv.getElementById('ro-vac')){var m=dv.createElement('p');m.id='ro-vac';m.style.cssText='margin:8px 0;padding:8px 12px;border-radius:8px;background:#eef2f7;color:#14304f;font-weight:700';m.textContent='Solo lectura: aquí se ven los datos de vacunación que cargaron otros profesionales. '+roMsg('vac');var h=dv.querySelector('main,.wrap')||dv.body;h.insertBefore(m,h.firstChild)}
@@ -686,7 +723,7 @@ function perfBar(){
 }
 var _dA=drawAdol,_dC=drawCl,_dF=drawFam;
 drawFam=function(){_dF();roFam()};
-function roFam(){if(!nutN())return;var b=$('fam-body');if(!b)return;b.querySelectorAll('input,select,textarea,button').forEach(function(e){if(['fam-obs','fam-inc','fam-save','fam-img','gen-img','eco-img'].indexOf(e.id)>-1||e.hasAttribute('data-ft'))return;e.disabled=true});if(!b.querySelector('.ro-note')){var n=document.createElement('div');n.className='lock ro-note';n.style.cssText='background:var(--s);border-color:var(--line);margin:10px 14px 0';n.innerHTML='<b>Solo lectura.</b> Los diagramas los carga otro profesional. Aquí puede dejar observaciones y guardarlas.';b.insertBefore(n,b.firstChild)}}
+function roFam(){if(!nutN()&&!nutA())return;var b=$('fam-body');if(!b)return;b.querySelectorAll('input,select,textarea,button').forEach(function(e){if(['fam-obs','fam-inc','fam-save','fam-img','gen-img','eco-img'].indexOf(e.id)>-1||e.hasAttribute('data-ft'))return;e.disabled=true});if(!b.querySelector('.ro-note')){var n=document.createElement('div');n.className='lock ro-note';n.style.cssText='background:var(--s);border-color:var(--line);margin:10px 14px 0';n.innerHTML='<b>Solo lectura.</b> Los diagramas los carga otro profesional. Aquí puede dejar observaciones y guardarlas.';b.insertBefore(n,b.firstChild)}}
 drawAdol=function(){_dA();roNative('adol','ad-body')};drawCl=function(){_dC();roNative('clap','cl-body')};
 setInterval(roFrames,1500);
 
@@ -739,11 +776,13 @@ function applyOrder(){
  putX('cv');putX('calc');putX('antro');
 }
 /* nutrición 0 a 5 años: antecedentes, vacunas y familia solo se ven si otro profesional ya cargó datos (solo lectura) */
+function nutA(){return perfil()==='nutricion'&&curGroup()==='a'}
 function nutN(){return perfil()==='nutricion'&&(curGroup()==='n'||curGroup()==='e'||curGroup()==='p')}
 var VACN={cod:'',n:0};
 function vacCheck(){var cod=legCode();if(!cod||!cfg()||VACN.cod===cod)return;VACN={cod:cod,n:0};post(cfg().key,{vacget:{codigo:cod}}).then(function(j){if(VACN.cod===cod)VACN.n=((j&&j.visitas)||[]).length}).catch(function(){})}
 function hasLeg(k){return !!(LEG&&LEG[k]&&Object.keys(LEG[k]).length)}
 function gateHide(id){
+ if(nutA()){if(id==='vac')return !(VACN.cod===legCode()&&VACN.n>0);if(id==='fam')return !famHas();return false}
  if(!nutN())return false;
  if(id==='req'||id==='iodi')return true;
  if(id==='adol')return !(Object.keys(AD.psico||{}).length||Object.keys(AD.sexo||{}).length);
@@ -753,7 +792,7 @@ function gateHide(id){
  if(id==='fam')return !famHas();
  return false}
 function gateTick(){
- if(!nutN())return;vacCheck();
+ if(!nutN()&&!nutA())return;vacCheck();
  ['nac','alim','cpn','rsk','adol','clap','vac','fam','req','iodi'].forEach(function(id){var w=winById(id),sec=$('w-'+id),r=document.querySelector('[data-r="'+id+'"]');if(!w||!sec)return;var h=!winShow(w);if(sec.hidden!==h){sec.hidden=h;if(r)r.hidden=h}});
 }
 setInterval(gateTick,1500);
@@ -762,7 +801,7 @@ function applyGroup(m){
  var g=curGroup();
  W.forEach(function(w){var show=winShow(w);var sec=$('w-'+w.id),r=document.querySelector('[data-r="'+w.id+'"]');if(sec)sec.hidden=!show;if(r)r.hidden=!show});
  applyOrder();mergeCalc();
- if(g!==LASTG){LASTG=g;if(g==='p'&&perfil()==='nutricion'&&$('b-emb'))toggle('emb',true);if(g==='n'&&MED.indexOf(perfil())>-1&&$('b-nac'))toggle('nac',true)}
+ if(g!==LASTG){LASTG=g}
  var t=$('grp-t');if(t)t.textContent=g==='a'?'Legajo de adultos (20 años o más)':g==='p'?'Legajo de embarazada':g==='n'?'Legajo de 0 a 5 años':g==='e'?'Legajo de 6 a 19 años':'Legajo (cargue la fecha de nacimiento)';
 }
 
@@ -1238,7 +1277,7 @@ $('cb-mic').addEventListener('click',function(){cEnsure(function(d){d.getElement
 /* ---------- inicio ---------- */
 build();perfBar();(function(){var w=$('w-antro');if(w){var d=document.createElement('div');d.id='tn-ref';d.className='row';d.style.cssText='gap:8px;padding:6px 14px;font-size:.86rem;align-items:center;border-top:1px solid var(--line)';d.innerHTML='<b id="tn-ref-t"></b><button class="btn small" id="tn-ref-b" type="button">Guardar Tanner actual como referencia</button><span class="msg" id="tn-ref-m"></span>';w.appendChild(d);$('tn-ref-b').addEventListener('click',tannerSave)}})();tannerRef();writeForm();status();summary(true);
 W.forEach(function(w){var a=$('a-'+w.id);if(a)a.href=w.src()});
-toggle('antro',true);setTimeout(function(){toggle('asist',true)},1200);
+setTimeout(function(){var b=$('b-asist'),w=winById('asist');if(b&&w&&!b.getAttribute('data-ready')){b.setAttribute('data-ready','1');mkFrame(w,b)}},1200);
 if(P.cod||P.dni)setTimeout(applyP,600);
 })();
 </script></body></html>
