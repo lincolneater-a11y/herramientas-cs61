@@ -372,7 +372,7 @@ details.card[open] > summary { margin-bottom: 12px; }
     <div class="grid">
       <label class="field"><span>Dirección del script (URL)</span><input type="url" id="pl-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
       <label class="field"><span>Clave</span><input type="password" id="pl-key" autocomplete="off"></label>
-      <label class="field"><span>Profesional (opcional)</span><input type="text" id="pl-prof" maxlength="40" autocomplete="off"><small>Se anota en cada registro.</small></label>
+      <label class="field"><span>Profesional (opcional)</span><input type="text" id="pl-prof" maxlength="40" autocomplete="off"><small>Se anota en cada registro junto con su perfil, por ejemplo «Nombre (Nutrición)». Si lo deja vacío se anota solo el perfil.</small></label>
     </div>
     <div class="actions" style="margin-top:12px"><button class="btn primary" id="pl-save" type="button">Guardar configuración</button><button class="btn" id="pl-test" type="button">Probar conexión</button><button class="btn" id="pl-link" type="button">Copiar enlace de configuración</button><button class="btn" id="pl-retry" type="button" hidden>Reintentar pendientes</button></div>
     <div id="pl-status" class="note" style="margin-top:10px"></div>
@@ -4250,11 +4250,12 @@ function condRender(p) {
 var PL_COLS = ['id', 'registrado', 'fecha_control', 'modulo', 'codigo', 'profesional', 'sexo', 'edad_anios', 'edad_meses', 'peso_kg', 'talla_cm', 'pc_cm', 'imc', 'cintura_cm', 'z_peso_edad', 'z_talla_edad', 'z_pc_edad', 'z_peso_talla', 'z_imc_edad', 'clasificacion', 'semanas_gest', 'peso_pregest_kg', 'imc_pregest', 'vel_talla_cm_anio', 'vel_centilo', 'talla_blanco_cm', 'detalle', 'condicion'];
 function plGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function plSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+function cs61Prof(n){var L={nutricion:'Nutrición',enfermeria:'Enfermería',aps:'Agente sanitario',pediatria:'Medicina · Pediatría',clinica:'Medicina · Clínica',gineco:'Medicina · Ginecología y obstetricia',medicina:'Medicina',bioquimica:'Bioquímica',jefatura:'Jefatura',otro:'Otro perfil'},p='',f='';try{p=localStorage.getItem('cs61_perfil')||'';f=(localStorage.getItem('cs61_firma')||'').trim()}catch(e){}n=f||String(n||'').trim();var l=L[p]||'';if(!l)return n;if(!n)return l;if(n.toLowerCase().indexOf('('+l.toLowerCase()+')')>-1)return n;return n+' ('+l+')'}
 function plCfg() { var c = plGet('cs61_pl'); if (!(c && c.url && c.key)) c = plGet('cs61_plcv'); return (c && c.url && c.key) ? c : null; }
 function plSetCfg(o) { var a = plSet('cs61_pl', o); plSet('cs61_plcv', o); return a; }
 function plNum(t) { if (t === null || t === undefined) return null; var x = parseFloat(String(t).replace('−', '-').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')); return isFinite(x) ? x : null; }
 function plId() { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
-function plBase(mod, code, ctl, sex) { var r = { id: plId(), registrado: new Date().toISOString(), fecha_control: ctl || todayISO(), modulo: mod, codigo: code || '', profesional: (plCfg() || plGet('cs61_pl') || {}).prof || '', sexo: sex === 'M' ? 'Varón' : (sex === 'F' ? 'Mujer' : '') }; PL_COLS.forEach(function (c) { if (!(c in r)) r[c] = ''; }); return r; }
+function plBase(mod, code, ctl, sex) { var r = { id: plId(), registrado: new Date().toISOString(), fecha_control: ctl || todayISO(), modulo: mod, codigo: code || '', profesional: cs61Prof((plCfg() || plGet('cs61_pl') || {}).prof || ''), sexo: sex === 'M' ? 'Varón' : (sex === 'F' ? 'Mujer' : '') }; PL_COLS.forEach(function (c) { if (!(c in r)) r[c] = ''; }); return r; }
 function plIndicators(r, lines) {
   var cls = [];
   lines.forEach(function (l) {

@@ -191,6 +191,7 @@ function vPrint() {
 /* ---- Historial y planilla compartida ---- */
 (function () {
   var get = function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  function cs61Prof(n){var L={nutricion:'Nutrición',enfermeria:'Enfermería',aps:'Agente sanitario',pediatria:'Medicina · Pediatría',clinica:'Medicina · Clínica',gineco:'Medicina · Ginecología y obstetricia',medicina:'Medicina',bioquimica:'Bioquímica',jefatura:'Jefatura',otro:'Otro perfil'},p='',f='';try{p=localStorage.getItem('cs61_perfil')||'';f=(localStorage.getItem('cs61_firma')||'').trim()}catch(e){}n=f||String(n||'').trim();var l=L[p]||'';if(!l)return n;if(!n)return l;if(n.toLowerCase().indexOf('('+l.toLowerCase()+')')>-1)return n;return n+' ('+l+')'}
   var cfg = function () { var c = get('cs61_plcv'); if (!(c && c.url && c.key)) c = get('cs61_pl'); if (!(c && c.url && c.key)) c = get('cs61_cons_api'); return (c && c.url && c.key) ? c : null; };
   var post = function (c, body) { return fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ k: c.key }, body)) }).then(function (r) { return r.json(); }); };
   var msg = function (t, warn) { var e = $('v-rmsg'); e.className = 'alert' + (warn ? ' warn' : ''); e.textContent = t; e.hidden = !t; };
@@ -234,7 +235,7 @@ function vPrint() {
     var marcas = {}, hoy = [], pend = [];
     V.forEach(function (it, i) { var k = vk(i), s = VS[k]; if (!s) return; marcas[k] = { s: s, f: s === 'hoy' ? x.ctl : (s === 'si' ? (VD[k] || '') : '') }; if (s === 'hoy') hoy.push(it.v + ' (' + it.d + ')'); });
     var sm = window.__sum || ''; var pm = /Vacunas a revisar o aplicar: (.*)\. \(/.exec(sm); pend = pm ? pm[1] : '';
-    var rec = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), tipo: 'vac', dni: q.dni, nombre: nom, codigo: q.cod, fecha: x.ctl, fnac: x.dob, emb: x.emb, sem: isNaN(x.sem) ? '' : x.sem, pue: x.pue, ps: x.ps, zr: x.zr, fr: x.fr, marcas: marcas, aplicadas: hoy.join('; '), pend: pend, consent: true, fecha_consent: todayISO(), profesional: c.prof || '' };
+    var rec = { id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), tipo: 'vac', dni: q.dni, nombre: nom, codigo: q.cod, fecha: x.ctl, fnac: x.dob, emb: x.emb, sem: isNaN(x.sem) ? '' : x.sem, pue: x.pue, ps: x.ps, zr: x.zr, fr: x.fr, marcas: marcas, aplicadas: hoy.join('; '), pend: pend, consent: true, fecha_consent: todayISO(), profesional: cs61Prof(c.prof || '') };
     var b = this; b.disabled = true; msg('Guardando…');
     post(c, { rec: rec }).then(function (j) { b.disabled = false; if (j && j.ok) msg((j.dup ? 'Ese registro ya estaba en la planilla.' : 'Guardado en la planilla.') + (j.codigo ? ' Código: ' + j.codigo + (j.nuevo ? ' (persona nueva).' : '.') : '')); else msg(ERR[j && j.error] || ('La planilla no pudo guardarlo' + (j && j.error ? ': ' + j.error : '') + '.'), true); }).catch(function () { b.disabled = false; msg('No se pudo conectar con la planilla. Revise la conexión a internet y reintente.', true); });
   });

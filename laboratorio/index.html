@@ -153,6 +153,7 @@ details.gr{border:1px solid var(--line);border-radius:10px;margin:10px 0;backgro
   /* ---------- configuración de la planilla ---------- */
   var cfgUrl = '';
   try { fetch('../config.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { if (c && /^https:\/\/script\.google\.com\//.test(c.url || '')) cfgUrl = c.url; }).catch(function () { }); } catch (e) { }
+  function cs61Prof(n){var L={nutricion:'Nutrición',enfermeria:'Enfermería',aps:'Agente sanitario',pediatria:'Medicina · Pediatría',clinica:'Medicina · Clínica',gineco:'Medicina · Ginecología y obstetricia',medicina:'Medicina',bioquimica:'Bioquímica',jefatura:'Jefatura',otro:'Otro perfil'},p='',f='';try{p=localStorage.getItem('cs61_perfil')||'';f=(localStorage.getItem('cs61_firma')||'').trim()}catch(e){}n=f||String(n||'').trim();var l=L[p]||'';if(!l)return n;if(!n)return l;if(n.toLowerCase().indexOf('('+l.toLowerCase()+')')>-1)return n;return n+' ('+l+')'}
   function cfg() {
     if (BQ) { var l = get('cs61_labk'); var u = cfgUrl || (l && l.url) || ''; return l && l.key && u ? { url: u, key: l.key, prof: l.prof || '' } : null; } // bioquímica: sólo con su código de laboratorio
     var c = get('cs61_plcv'); if (!(c && c.url && c.key)) c = get('cs61_pl'); if (!(c && c.url && c.key)) c = get('cs61_cons_api');
@@ -355,7 +356,7 @@ details.gr{border:1px solid var(--line);border-radius:10px;margin:10px 0;backgro
       if (!ok) { msg(BQ ? 'Marque la autorización para registrar los datos del paciente.' : 'No se guardó: falta el consentimiento de la persona.', true); return; }
       OK[key] = 1;
     }
-    var rec = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), tipo: 'lab', dni: q.dni, nombre: nom, codigo: q.cod, fecha: f, fnac: $('lb-dob').value, sexo: $('lb-sex').value, emb: $('lb-emb').checked && $('lb-sex').value !== 'M' ? ($('lb-tri').value || '1') : '', lab: $('lb-lab').value.trim(), informe: $('lb-inf').value, sol: $('lb-sol').value.trim(), valores: valores, rangos: rangos, obs: $('lb-obs').value.trim(), origen: BQ ? 'bioquimica' : 'profesional', consent: true, fecha_consent: todayISO(), profesional: c.prof || '' };
+    var rec = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), tipo: 'lab', dni: q.dni, nombre: nom, codigo: q.cod, fecha: f, fnac: $('lb-dob').value, sexo: $('lb-sex').value, emb: $('lb-emb').checked && $('lb-sex').value !== 'M' ? ($('lb-tri').value || '1') : '', lab: $('lb-lab').value.trim(), informe: $('lb-inf').value, sol: $('lb-sol').value.trim(), valores: valores, rangos: rangos, obs: $('lb-obs').value.trim(), origen: BQ ? 'bioquimica' : 'profesional', consent: true, fecha_consent: todayISO(), profesional: cs61Prof(c.prof || '') };
     BUSY = true; var b = this; b.disabled = true; msg('Guardando…');
     var fail = function (t) { BUSY = false; b.disabled = false; msg(t, true); };
     post(c, { rec: rec }).then(function (j) {

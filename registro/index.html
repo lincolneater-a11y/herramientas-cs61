@@ -646,6 +646,7 @@ var FRR = lsGet(K_FR, []), ECR = lsGet(K_EC, []), CFG = lsGet(K_CFG, { centro: '
   var K = 'cs61_plcv', Q = 'cs61_plcv_q', OKC = {};
   var get = function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   var set = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  function cs61Prof(n){var L={nutricion:'Nutrición',enfermeria:'Enfermería',aps:'Agente sanitario',pediatria:'Medicina · Pediatría',clinica:'Medicina · Clínica',gineco:'Medicina · Ginecología y obstetricia',medicina:'Medicina',bioquimica:'Bioquímica',jefatura:'Jefatura',otro:'Otro perfil'},p='',f='';try{p=localStorage.getItem('cs61_perfil')||'';f=(localStorage.getItem('cs61_firma')||'').trim()}catch(e){}n=f||String(n||'').trim();var l=L[p]||'';if(!l)return n;if(!n)return l;if(n.toLowerCase().indexOf('('+l.toLowerCase()+')')>-1)return n;return n+' ('+l+')'}
   var cfg = function () { var c = get(K); if (!(c && c.url && c.key)) c = get('cs61_pl'); return (c && c.url && c.key) ? c : null; };
   var setCfg = function (o) { var a = set(K, o); set('cs61_pl', o); return a; };
   var st = function (t, c) { msg('cv-status', t, c); };
@@ -662,7 +663,7 @@ var FRR = lsGet(K_FR, []), ECR = lsGet(K_EC, []), CFG = lsGet(K_CFG, { centro: '
     var c = cfg(); if (!c) { msg(msgId, 'Configure la planilla compartida en la pestaña «Excel y respaldo».', 'warn'); return; }
     if (!rec.dni && !/^CS61-\d+$/i.test(rec.codigo || '')) { msg(msgId, ERR.sin_dni, 'warn'); return; }
     if (rec.dni && !consent(rec.dni)) { msg(msgId, 'No se envió: falta el consentimiento de la persona.', 'warn'); return; }
-    rec.consent = true; rec.fecha_consent = todayISO(); rec.profesional = c.prof || '';
+    rec.consent = true; rec.fecha_consent = todayISO(); rec.profesional = cs61Prof(c.prof || '');
     btn.disabled = true; msg(msgId, 'Enviando a la planilla…');
     var done = function () { btn.disabled = false; if (btn.id === 'fr-send') btn.disabled = !FR_CUR; };
     var later = function () { var q = queue(); q.push(rec); set(Q, q); refresh(); msg(msgId, 'Sin conexión: el registro quedó pendiente. Reintente desde «Excel y respaldo».', 'warn'); done(); };

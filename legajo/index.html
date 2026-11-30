@@ -97,6 +97,7 @@ dialog#big{width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;bo
 var $=function(i){return document.getElementById(i)};
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function cs61Prof(n){var L={nutricion:'Nutrición',enfermeria:'Enfermería',aps:'Agente sanitario',pediatria:'Medicina · Pediatría',clinica:'Medicina · Clínica',gineco:'Medicina · Ginecología y obstetricia',medicina:'Medicina',bioquimica:'Bioquímica',jefatura:'Jefatura',otro:'Otro perfil'},p='',f='';try{p=localStorage.getItem('cs61_perfil')||'';f=(localStorage.getItem('cs61_firma')||'').trim()}catch(e){}n=f||String(n||'').trim();var l=L[p]||'';if(!l)return n;if(!n)return l;if(n.toLowerCase().indexOf('('+l.toLowerCase()+')')>-1)return n;return n+' ('+l+')'}
 function cfg(){var c=lsGet('cs61_pl')||lsGet('cs61_plcv');return c&&c.url&&c.key?c:null}
 function post(key,body){var c=cfg();if(!c)return Promise.reject(new Error('sin_config'));return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({k:key},body))}).then(function(r){return r.json()})}
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -293,7 +294,7 @@ function saveAdol(){
  if(!canEdit('adol')){m.textContent=roMsg('adol');return}
  if(!cod){m.textContent='Falta el código del paciente: use «Buscar en la planilla» o escríbalo arriba.';return}
  if(!cfg()){m.textContent='Falta configurar la planilla.';return}
- var rec={tipo:'adol',seccion:sx?'sexo':'psico',codigo:cod,fecha:new Date().toISOString().slice(0,10),datos:sx?AD.sexo:AD.psico,obs:sx?AD.obsS:AD.obsP,prof:(cfg().prof||''),id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+ var rec={tipo:'adol',seccion:sx?'sexo':'psico',codigo:cod,fecha:new Date().toISOString().slice(0,10),datos:sx?AD.sexo:AD.psico,obs:sx?AD.obsS:AD.obsP,prof:cs61Prof(cfg().prof||''),id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
  m.textContent='Guardando…';
  post(sx?sexKey():cfg().key,{rec:rec}).then(function(j){
   if(j&&j.ok){m.textContent='Guardado ✓ en la hoja «Adolescente»'}
@@ -315,7 +316,7 @@ function saveSec(sec,datos,obs,m){
  var cod=adolCode();
  if(!cod){m.textContent='Falta el código del paciente: use «Buscar en la planilla» o escríbalo arriba.';return}
  if(!cfg()){m.textContent='Falta configurar la planilla.';return}
- var rec={tipo:'adol',seccion:sec,codigo:cod,fecha:new Date().toISOString().slice(0,10),datos:datos,obs:obs,prof:(cfg().prof||''),id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+ var rec={tipo:'adol',seccion:sec,codigo:cod,fecha:new Date().toISOString().slice(0,10),datos:datos,obs:obs,prof:cs61Prof(cfg().prof||''),id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
  m.textContent='Guardando…';
  post(cfg().key,{rec:rec}).then(function(j){
   if(j&&j.ok)m.textContent='Guardado ✓ en la hoja «Adolescente»';
@@ -665,7 +666,7 @@ function summary(force){
  var ca=consAcu();if(ca.dat)dat=dat+(dat?'\n':'')+ca.dat;if(ca.dx)dx=dx+(dx?'\n':'')+ca.dx;if(ca.tto)tto=tto+(tto?'\n':'')+ca.tto;
  if(AD.psico.ide==='Sí'||AD.psico.int==='Sí')tto=(tto?tto+'\n':'')+'Riesgo suicida referido: realizar evaluación inmediata e interconsulta con salud mental.';
  var codRe=/^Códigos de la lista de Acuario a considerar:.*$/gm;dx=dx.replace(codRe,'').replace(/\n{2,}/g,'\n').trim();
- var cvT=cv.dat.concat(cv.dx).join(' '),cl=cieList(dx,(curGroup()==='a'?aduAntro():'')+'\n'+embLine(),cvT);if(cl)dx=(dx?dx+'\n':'')+cl;
+ var cvT=cv.dat.concat(cv.dx).join(' '),cl=cieList(dx,(curGroup()==='a'?aduAntro():'')+'\n'+embLine(),cvT);if(cl&&(dx||cvT.trim()||taLine()||(curGroup()==='a'&&aduAntro())||embLine()||(AD.psico&&AD.psico.ide==='Sí')))dx=(dx?dx+'\n':'')+cl;
  var v={dat:dat,dx:dx,tto:tto};
  ['dat','dx','tto'].forEach(function(k){var e=$('r-'+k);if(!DIRTY[k]&&e.value!==v[k])e.value=v[k]});
  if(force)DIRTY={dat:false,dx:false,tto:false},['dat','dx','tto'].forEach(function(k){$('r-'+k).value=v[k]});
@@ -717,9 +718,12 @@ function roFrames(){
 function perfBar(){
  var w=$('wins'),mid=document.createElement('div');mid.className='mid';mid.style.cssText='min-width:0';
  var bar=document.createElement('div');bar.className='row';bar.id='pf-bar';bar.style.cssText='gap:8px;margin:0 0 10px;align-items:center;font-size:.86rem';
- bar.innerHTML='<b id="grp-t"></b><span>· Perfil: <b id="pf-n"></b></span><a href="../" id="pf-chg" style="font-weight:700">'+(perfil()?'Cambiar perfil':'Elegir perfil')+'</a><span class="msg">El perfil se elige al entrar; solo ordena lo que se puede editar en pantalla.</span>';
+ bar.innerHTML='<b id="grp-t"></b><span>· Perfil: <b id="pf-n"></b></span><a href="../" id="pf-chg" style="font-weight:700">'+(perfil()?'Cambiar perfil':'Elegir perfil')+'</a><label style="display:flex;gap:6px;align-items:center">Su nombre en la planilla<input id="pf-firma" type="text" maxlength="40" autocomplete="off" placeholder="Opcional" style="width:170px"></label><span id="pf-ver" style="font-weight:700"></span><span class="msg">El perfil se elige al entrar; solo ordena lo que se puede editar en pantalla.</span>';
  w.parentNode.insertBefore(mid,w);mid.appendChild(bar);mid.appendChild(w);
  $('pf-n').textContent=PERF_N[perfil()]||'sin elegir';
+ var fi=$('pf-firma'),vr=$('pf-ver');function fv(){vr.textContent='Se registra como: '+(cs61Prof(cfg()?cfg().prof:'')||'sin perfil')}
+ try{fi.value=localStorage.getItem('cs61_firma')||''}catch(e){}
+ fi.addEventListener('change',function(){try{var v=fi.value.trim();if(v)localStorage.setItem('cs61_firma',v);else localStorage.removeItem('cs61_firma')}catch(e){}fv()});fv();
 }
 var _dA=drawAdol,_dC=drawCl,_dF=drawFam;
 drawFam=function(){_dF();roFam()};
@@ -822,7 +826,7 @@ function saveLeg(sec,datos,obs,m){
  if(!canEdit(sec==='tanner'?'tanner':sec)){m.textContent=roMsg(sec);return}
  var cod=legCode();if(!cod){m.textContent='Falta el código del paciente: use «Buscar en la planilla» o escríbalo arriba.';return}
  if(!cfg()){m.textContent='Falta configurar la planilla.';return}
- var rec={tipo:'leg',seccion:sec,codigo:cod,fecha:new Date().toISOString().slice(0,10),datos:datos,obs:obs,prof:(cfg().prof||''),id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+ var rec={tipo:'leg',seccion:sec,codigo:cod,fecha:new Date().toISOString().slice(0,10),datos:datos,obs:obs,prof:cs61Prof(cfg().prof||''),id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
  m.textContent='Guardando…';
  post(cfg().key,{rec:rec}).then(function(j){
   if(j&&j.ok)m.textContent='Guardado ✓ en la hoja «Legajo»';
@@ -1098,10 +1102,10 @@ function saveTa(){
  if(!f||!(s>=40&&s<=300)||!(d>=20&&d<=200)||d>=s){m.textContent='Revise la fecha y los valores (la sistólica debe ser mayor que la diastólica).';return}
  var cod=legCode();if(!cod){m.textContent='Falta el código del paciente: use «Buscar en la planilla» o escríbalo arriba.';return}
  if(!cfg()){m.textContent='Falta configurar la planilla.';return}
- var rec={tipo:'leg',seccion:'ta',codigo:cod,fecha:f,datos:{tas:String(s),tad:String(d),orig:'legajo'},obs:'',prof:(cfg().prof||''),id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+ var rec={tipo:'leg',seccion:'ta',codigo:cod,fecha:f,datos:{tas:String(s),tad:String(d),orig:'legajo'},obs:'',prof:cs61Prof(cfg().prof||''),id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
  m.textContent='Guardando…';
  post(cfg().key,{rec:rec}).then(function(j){
-  if(j&&j.ok){TA.push({fecha:f,tas:s,tad:d,orig:'legajo',prof:(cfg().prof||'')});m.textContent='Guardado ✓';$('ta-s').value='';$('ta-d').value='';drawTa();summary(true)}
+  if(j&&j.ok){TA.push({fecha:f,tas:s,tad:d,orig:'legajo',prof:cs61Prof(cfg().prof||'')});m.textContent='Guardado ✓';$('ta-s').value='';$('ta-d').value='';drawTa();summary(true)}
   else m.textContent='No se pudo guardar ('+(j&&j.error||'sin respuesta')+'). Actualice el Apps Script (versión con tensión arterial).';
  }).catch(function(){m.textContent='No se pudo conectar: no se guardó.'});
 }
