@@ -186,6 +186,10 @@ mark{background:#ffe08a}.empty{display:none;padding:14px;text-align:center;color
 <p>Dentro del legajo, antes de generar la nota se suma el contexto ya cargado del paciente: grupo de edad y sexo, valoración nutricional, tensión elevada, FINDRISC o riesgo cardiovascular, embarazo, antecedentes familiares y modelo de dieta elegido. Se usa para elegir mejor los términos y se ve en un recuadro arriba de la consulta.</p>
 <p>Solo se envían categorías: nunca el nombre, el DNI ni el texto libre de los antecedentes. La IA tiene la indicación de no agregar ese contexto a la nota si no se dijo en la consulta. La consulta abierta por separado funciona con el vocabulario del perfil, pero sin contexto del paciente.</p>
 </div></details>
+<details><summary>Imprimir sin la dirección web ni la fecha en el pie</summary><div>
+<p>Las hojas impresas de la app están preparadas para que Chrome y Edge no agreguen la dirección web, la fecha ni el título en los bordes. Si en su navegador igual aparecen, en el cuadro de impresión abra «Más ajustes» y desmarque «Encabezados y pies de página». Esa casilla la controla el navegador, no la app.</p>
+<p>Si imprime desde un celular o desde otro navegador y ve la dirección, guarde la hoja como PDF y entréguela así.</p>
+</div></details>
 <details><summary>Datos y privacidad</summary><div>
 <p>El DNI y el nombre se guardan únicamente en la hoja «Pacientes», con consentimiento de la persona. Las demás hojas usan solo el código del paciente. Los apartados de sexualidad y de carga de laboratorio tienen códigos de acceso propios. No comparta las claves por mensajes ni capturas de pantalla.</p></div></details>
 </div>
@@ -194,4 +198,5 @@ mark{background:#ffe08a}.empty{display:none;padding:14px;text-align:center;color
 <script>
 (function(){var q=document.getElementById('q'),L=document.getElementById('list'),N=document.getElementById('none');
 q.addEventListener('input',function(){var t=q.value.trim().toLowerCase(),n=0;L.querySelectorAll('details').forEach(function(d){var m=!t||d.textContent.toLowerCase().indexOf(t)>-1;d.style.display=m?'':'none';if(t&&m){d.open=true;n++}else if(!t){d.open=d===L.querySelector('details')}});N.style.display=t&&!n?'block':'none'})})();
-</script></body></html>
+</script><style id="cs61-print">@page{margin:0}@media print{html,body{margin:0!important}body{padding:12mm!important;box-decoration-break:clone;-webkit-box-decoration-break:clone}}</style>
+</body></html>

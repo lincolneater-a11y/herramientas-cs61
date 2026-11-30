@@ -117,4 +117,5 @@ $('go').onclick=entrar;$('k').onkeydown=function(e){if(e.key==='Enter')entrar()}
 $('rf').onclick=function(){$('rf').disabled=true;pedir().catch(function(x){alert(x.message||x)}).then(function(){$('rf').disabled=false})};
 $('pr').onclick=function(){window.print()};
 })();
-</script></body></html>
+</script><style id="cs61-print">@page{margin:0}@media print{html,body{margin:0!important}body{padding:12mm!important;box-decoration-break:clone;-webkit-box-decoration-break:clone}}</style>
+</body></html>
