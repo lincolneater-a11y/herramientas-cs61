@@ -14,7 +14,7 @@
   var SES = { evento: "", nivel: "", grupo: "" };
   try { var _s = JSON.parse(localStorage.getItem("cs61_ses") || "{}"); if (_s && typeof _s === "object") { SES.evento = String(_s.evento || "").slice(0, 80); SES.nivel = String(_s.nivel || ""); SES.grupo = String(_s.grupo || ""); } } catch (e) {}
   function saveSes() { try { localStorage.setItem("cs61_ses", JSON.stringify(SES)); } catch (e) {} }
-  var state = { phase: "idle", rot: 0, spinning: false, used: {}, participant: 1, cur: null, attempt: 0, audUsed: false, audTimer: null, sound: true };
+  var state = { flick: 0, glow: null, phase: "idle", rot: 0, spinning: false, used: {}, participant: 1, cur: null, attempt: 0, audUsed: false, audTimer: null, sound: true };
   var JOKER = { id: "jk", joker: true, name: ["Desafío", "del Chef"], full: "Desafío del Chef", icon: "🧑‍🍳", color: "#8e1f3a" };
   var SEGS = CATS.slice(0, 3).concat([JOKER], CATS.slice(3));
   /* Íconos 3D de cada categoría (si una imagen no carga, se usa el emoji). */
@@ -125,6 +125,7 @@
       var a0 = state.rot + i * SEG, a1 = a0 + SEG;
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath();
       ctx.fillStyle = SEGS[i].color; ctx.fill();
+      if (state.glow && state.glow.i === i) { ctx.fillStyle = "rgba(255,255,255," + state.glow.a.toFixed(3) + ")"; ctx.fill(); }
       ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(2, s * 0.006); ctx.stroke();
       // icono y nombre, siempre derechos
       var am = a0 + SEG / 2, px = cx + Math.cos(am) * R * 0.66, py = cy + Math.sin(am) * R * 0.66;
@@ -157,9 +158,10 @@
       ctx.fillStyle = "#8e1f3a"; ctx.fillText("61", cx, cy + hr * 0.42);
     }
     // puntero
+    ctx.save(); var py0 = cy - R - s * 0.075; ctx.translate(cx, py0); ctx.rotate(-state.flick * 0.42); ctx.translate(-cx, -py0);
     ctx.beginPath();
     ctx.moveTo(cx, cy - R - s * 0.004); ctx.lineTo(cx - s * 0.04, cy - R - s * 0.075); ctx.lineTo(cx + s * 0.04, cy - R - s * 0.075); ctx.closePath();
-    ctx.fillStyle = "#8e1f3a"; ctx.fill(); ctx.strokeStyle = "#f4b836"; ctx.lineWidth = Math.max(3, s * 0.008); ctx.stroke();
+    ctx.fillStyle = "#8e1f3a"; ctx.fill(); ctx.strokeStyle = "#f4b836"; ctx.lineWidth = Math.max(3, s * 0.008); ctx.stroke(); ctx.restore();
   }
   function indexUnderPointer(rot) {
     var rel = (((1.5 * Math.PI - rot) % TAU) + TAU) % TAU;
@@ -177,18 +179,30 @@
     var u = 0.2 + Math.random() * 0.6;
     var target = ((1.5 * Math.PI - (idx + u) * SEG) % TAU + TAU) % TAU;
     var delta = ((target - state.rot) % TAU + TAU) % TAU + TAU * (5 + Math.floor(Math.random() * 2));
-    var start = state.rot, dur = 5200, t0 = null, lastIdx = indexUnderPointer(start);
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) dur = 900;
+    var start = state.rot, T = start + delta, t0 = null, lastIdx = indexUnderPointer(start);
+    var W = 420, M = 5600, SE = 650, WU = 0.2, OV = 0.07; // espera hacia atrás, giro con frenado largo, asentamiento con pequeño rebote
+    function ang(t) {
+      if (t < W) return start - WU * Math.sin((t / W) * Math.PI / 2);
+      if (t < W + M) { var q = (t - W) / M, e = 1 - Math.pow(1 - q, 3.8); return (start - WU) + ((T + OV) - (start - WU)) * e; }
+      var q2 = Math.min(1, (t - W - M) / SE), e2 = .5 - Math.cos(q2 * Math.PI) / 2; return (T + OV) + (T - (T + OV)) * e2;
+    }
     state.spinning = true; $("btnSpin").disabled = true; ac();
     function step(ts) {
       if (t0 === null) t0 = ts;
-      var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - p, 3.4);
-      state.rot = start + delta * e; draw();
+      var t = ts - t0;
+      state.rot = ang(t);
       var cur = indexUnderPointer(state.rot);
-      if (cur !== lastIdx) { lastIdx = cur; sfx.tick(); }
-      if (p < 1) requestAnimationFrame(step);
-      else { state.spinning = false; state.rot = state.rot % TAU; sfx.land(); setTimeout(function () { if (SEGS[idx].joker) showChallenge(); else showQuestion(SEGS[idx]); }, 500); }
+      if (cur !== lastIdx) { lastIdx = cur; if (t > W) { state.flick = 1; sfx.tick(); } }
+      state.flick *= 0.84; draw();
+      if (t < W + M + SE) { requestAnimationFrame(step); return; }
+      state.spinning = false; state.rot = T % TAU; state.flick = 0; sfx.land();
+      var g0 = null;
+      (function glow(ts2) {
+        if (g0 === null) g0 = ts2;
+        var q = (ts2 - g0) / 1000;
+        if (q >= 1) { state.glow = null; draw(); if (SEGS[idx].joker) showChallenge(); else showQuestion(SEGS[idx]); return; }
+        state.glow = { i: idx, a: 0.55 * Math.abs(Math.sin(q * Math.PI * 2.5)) * (1 - q * 0.4) }; draw(); requestAnimationFrame(glow);
+      })(performance.now());
     }
     requestAnimationFrame(step);
   }
@@ -380,7 +394,6 @@
   /* ---------- Confeti y cartel ---------- */
   var cv = $("confetti"), cx2 = cv.getContext("2d"), parts = [], raf = 0, cheerTimer = 0;
   function confetti(big) {
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     cv.width = innerWidth; cv.height = innerHeight;
     var cols = ["#f4b836", "#1fb3a6", "#ef6a5e", "#3fc47a", "#ffffff", "#b25bd6", "#4aa3ff"];
     var emo = ["🎉", "⭐", "🍎", "🥕", "💚", "🎊"], n = big ? 240 : 110, life = big ? 200 : 130;

@@ -29,8 +29,16 @@ h2{margin:.2em 0 .3em;font-size:1.5rem}p.sub{margin:0 0 14px;color:var(--ink2)}
 @media (min-width:980px){.oca{grid-template-columns:minmax(0,1fr) 270px}}
 .board{position:relative;width:100%;aspect-ratio:16/9;background:#fff;border:2px solid var(--line);border-radius:14px;overflow:hidden}
 .board>img.bg{position:absolute;inset:0;width:100%;height:100%}
-.tok{position:absolute;width:5.2%;aspect-ratio:1;transform:translate(-50%,-50%);transition:left .28s ease,top .28s ease;z-index:3;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
-.tok.cur{z-index:4;animation:bob 1s infinite}@keyframes bob{50%{transform:translate(-50%,-62%)}}
+.tok{position:absolute;width:5.2%;aspect-ratio:1;transform:translate(-50%,-50%);transition:left .42s cubic-bezier(.45,.05,.3,1),top .42s cubic-bezier(.45,.05,.3,1);z-index:3;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.tok.cur{z-index:4;animation:bob 1s infinite}@keyframes bob{50%{translate:0 -12%}}
+.board .tok.hop{animation:tokhop .42s cubic-bezier(.3,.1,.3,1)}
+@keyframes tokhop{0%{translate:0 0;scale:1 1}18%{translate:0 2%;scale:1.12 .86}55%{translate:0 -62%;scale:.94 1.1}85%{translate:0 0;scale:1.14 .84}100%{translate:0 0;scale:1 1}}
+.board .tok.land{animation:tokland .6s ease-out}
+@keyframes tokland{0%{scale:1}30%{scale:1.45}55%{scale:.9}75%{scale:1.12}100%{scale:1}}
+#dc.dice.rolling{animation:dicetumble 1.5s cubic-bezier(.35,.1,.4,1) forwards}
+@keyframes dicetumble{0%{transform:translateY(0) rotate(0) scale(1)}12%{transform:translateY(-34px) rotate(170deg) scale(1.2)}30%{transform:translateY(0) rotate(340deg) scale(.96,.9)}44%{transform:translateY(-20px) rotate(480deg) scale(1.1)}60%{transform:translateY(0) rotate(590deg) scale(.98,.93)}74%{transform:translateY(-9px) rotate(660deg) scale(1.04)}88%{transform:translateY(0) rotate(710deg) scale(1)}100%{transform:translateY(0) rotate(720deg) scale(1)}}
+#dc.dice.settle{animation:dicesettle .5s ease-out}
+@keyframes dicesettle{0%{transform:scale(1)}25%{transform:scale(1.22) rotate(-4deg)}55%{transform:scale(.94) rotate(3deg)}80%{transform:scale(1.05)}100%{transform:scale(1)}}
 .tb{position:absolute;width:3.6%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:2}
 .side{background:#fff;border:2px solid var(--line);border-radius:14px;padding:14px;text-align:center}
 .dice{width:92px;height:92px}.turn{font-weight:800;font-size:1.1rem;margin:6px 0}.log{min-height:3.2em;color:var(--ink2);font-size:.95rem;margin:8px 0}
@@ -60,7 +68,7 @@ h2{margin:.2em 0 .3em;font-size:1.5rem}p.sub{margin:0 0 14px;color:var(--ink2)}
 .grid5{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.pc{background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px;text-align:center}.pc img{border-radius:12px;width:100%}.pc b{display:block;margin:4px 0}
 .two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.two img{border-radius:14px;width:100%}
 .sg li{margin:4px 0}
-@media (prefers-reduced-motion:reduce){.wheelbox .disk,.tok{transition-duration:.3s!important}.tok.cur{animation:none}}
+
 </style><script src="../../shared/ds.js"></script><link rel="stylesheet" href="../../shared/ds.css"></head><body>
 <header><a href="../" aria-label="Volver a Recursos">← Recursos</a><h1>Juegos de lactancia materna</h1><button id="mus" type="button" aria-label="Música" aria-pressed="false" title="Música de cuna">🎵</button><button id="snd" aria-label="Sonido">🔊</button><button id="home" aria-label="Menú de juegos">Menú</button></header>
 <main>
@@ -109,7 +117,7 @@ var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
-var REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var REDUCE=false; /* las animaciones del juego (dado, fichas, ruleta) se mantienen siempre */
 /* ---- sonido ---- */
 var SND=true;try{SND=localStorage.getItem('cs61_lact_snd')!=='0'}catch(e){}
 var AC=null;function tone(f,d,t,v){if(!SND)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=t||'sine';o.frequency.value=f;g.gain.value=v||.08;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
@@ -165,12 +173,12 @@ function ocaUi(){$('trn').textContent='Turno de '+O.players[O.turn].nm;$('pl').i
 function log(t){$('lg').textContent=t}
 function nextQ(c){O.pool[c]=O.pool[c]&&O.pool[c].length?O.pool[c]:shuf(Q.filter(function(q){return q.c===c&&!q.post}));return O.pool[c].pop()}
 async function ocaTurn(){if(O.busy||O.won)return;O.busy=true;$('roll').disabled=true;var p=O.players[O.turn];
- var d=0;fx('dice');$('dc').classList.add('rolling');for(var i=0;i<10;i++){d=1+Math.floor(Math.random()*6);$('dc').src='img/oca/dado_'+d+'.svg';await wait(REDUCE?40:90)}$('dc').classList.remove('rolling');
+ var d=0;fx('dice');var dcel=$('dc');dcel.classList.remove('settle');dcel.classList.add('rolling');for(var i=0;i<13;i++){var nd;do{nd=1+Math.floor(Math.random()*6)}while(nd===d&&i<12);d=nd;dcel.src='img/oca/dado_'+d+'.svg';if(i%3===0)fx('tick');await wait(55+i*i*1.5)}await wait(260);dcel.classList.remove('rolling');void dcel.offsetWidth;dcel.classList.add('settle');await wait(380);
  log(p.nm+' sacó un '+d+'.');await wait(300);await ocaMove(p,d);var again=await ocaLand(p);
  if(!O.won){if(!again)O.turn=(O.turn+1)%O.n;ocaUi();if(again)log(p.nm+' tira otra vez.')}O.busy=false;if($('roll'))$('roll').disabled=false}
-function hop(p,i){fx('step',i);var t=$('tk'+O.players.indexOf(p));if(t&&!REDUCE){t.classList.remove('hop');void t.offsetWidth;t.classList.add('hop')}}
-async function ocaMove(p,d){var dir=1;for(var i=0;i<d;i++){if(p.pos===25)dir=-1;p.pos+=dir;ocaUi();hop(p,i);await wait(REDUCE?60:230)}}
-async function ocaGo(p,to){var dir=to>p.pos?1:-1;var st=0;while(p.pos!==to){p.pos+=dir;ocaUi();hop(p,st++);await wait(REDUCE?50:200)}}
+function hop(p,i,last){fx('step',i);var t=$('tk'+O.players.indexOf(p));if(t){t.classList.remove('hop','land');void t.offsetWidth;t.classList.add('hop');t.addEventListener('animationend',function(e){if(e.animationName==='tokhop'){t.classList.remove('hop');if(last){t.classList.add('land');setTimeout(function(){t.classList.remove('land')},650)}}},{once:true})}}
+async function ocaMove(p,d){var dir=1;for(var i=0;i<d;i++){if(p.pos===25)dir=-1;p.pos+=dir;ocaUi();hop(p,i,i===d-1);await wait(450)}}
+async function ocaGo(p,to){var dir=to>p.pos?1:-1;var st=0;while(p.pos!==to){p.pos+=dir;ocaUi();hop(p,st++,p.pos===to);await wait(450)}}
 async function ocaWin(p){O.won=true;ocaUi();sWin();openM('<div class="big">🏆</div><h3 style="text-align:center">¡'+esc(p.nm)+' llegó a la meta!</h3><p>¡Felicidades! Recorriste los primeros 6 meses de lactancia materna exclusiva con información, técnica y apoyo. A partir de ahí comienza la alimentación complementaria, manteniendo la lactancia hasta los 2 años o más, según lo deseen la mamá y el bebé.</p><div class="row"><img alt="" src="img/mascota/mascota_correcto.webp" width="84" height="84"><button class="btn" id="wa">Jugar de nuevo</button><button class="btn s" id="wm">Menú</button></div>','var(--com)');
  $('wa').onclick=function(){closeM();$('o-go').onclick()};$('wm').onclick=function(){show('home')}}
 async function ocaLand(p){if(p.pos===25){await ocaWin(p);return false}

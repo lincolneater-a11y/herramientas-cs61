@@ -143,8 +143,20 @@ function crowns(p){return p.hits.filter(function(h){return h>=2}).length}
 function score(){$('sc').innerHTML=P.map(function(p,i){return '<div class="pl'+(i===cur?' on':'')+'"><b>'+esc(p.name)+' · '+crowns(p)+' 👑</b><div class="cr">'+CATS.map(function(c,k){return '<span class="'+(p.hits[k]>=2?'f':p.hits[k]===1?'h':'')+'" title="'+esc(c[0])+'">'+ico(k)+'</span>'}).join('')+'</div></div>'}).join('')}
 function turn(){score();$('qCard').hidden=true;$('wheelCard').hidden=false;$('turn').textContent='Turno de '+P[cur].name;$('spin').disabled=false;busy=false;$('spin').focus()}
 function pick(c){if(!queues[c]||!queues[c].length){queues[c]=sh(Q.filter(function(q){return q.c===c&&(S.aud==='x'||q.a==='x'||q.a===S.aud)}))}return queues[c].pop()}
-$('spin').onclick=function(){if(busy)return;busy=true;$('spin').disabled=true;var c=Math.floor(Math.random()*6),jit=Math.random()*40-20,base=360-(c*60+30)+jit,cur360=((rot%360)+360)%360,d=((base-cur360)%360+360)%360;rot+=360*5+d;
- sfx('spin');$('wrot').style.transition='transform 4.2s cubic-bezier(.12,.7,.1,1)';$('wrot').style.transform='rotate('+rot+'deg)';setTimeout(function(){ask(c)},4500)};
+$('spin').onclick=function(){if(busy)return;busy=true;$('spin').disabled=true;var c=Math.floor(Math.random()*6),jit=Math.random()*40-20,base=360-(c*60+30)+jit,cur360=((rot%360)+360)%360,d=((base-cur360)%360+360)%360;
+ var from=rot,to=rot+360*5+d,wr=$('wrot'),pt=document.querySelector('.ptr'),W=380,M=4900,S2=520,OV=5,WU=14,t0=null,flick=0,lastSeg=-1;rot=to;
+ wr.style.transition='none';
+ function ang(t){if(t<W){var q=t/W;return from-WU*Math.sin(q*Math.PI/2)}
+  if(t<W+M){var q=(t-W)/M,e=1-Math.pow(1-q,3.6);return (from-WU)+((to+OV)-(from-WU))*e}
+  var q=Math.min(1,(t-W-M)/S2),e=.5-Math.cos(q*Math.PI)/2;return (to+OV)+(to-(to+OV))*e}
+ function glow(){var a0=(c*60-90)*Math.PI/180,a1=((c+1)*60-90)*Math.PI/180,R=104,h=$('hl');if(!h){$('whs').insertAdjacentHTML('beforeend','<path id="hl" fill="#fff" opacity="0" pointer-events="none"/>');h=$('hl')}
+  h.setAttribute('d','M0 0 L'+R*Math.cos(a0)+' '+R*Math.sin(a0)+' A'+R+' '+R+' 0 0 1 '+R*Math.cos(a1)+' '+R*Math.sin(a1)+' Z');var g0=null;
+  (function gl(ts){if(g0===null)g0=ts;var q=(ts-g0)/950;if(q>=1){h.setAttribute('opacity','0');ask(c);return}h.setAttribute('opacity',(.6*Math.abs(Math.sin(q*Math.PI*2.5))*(1-q*.4)).toFixed(3));requestAnimationFrame(gl)})(performance.now())}
+ function step(ts){if(t0===null)t0=ts;var t=ts-t0,a=ang(t);wr.style.transform='rotate('+a+'deg)';
+  var sg=Math.floor((((a%360)+360)%360)/60);if(lastSeg>=0&&sg!==lastSeg&&t<W+M){flick=1;sfx('tick')}lastSeg=sg;
+  flick*=.82;if(pt){pt.style.transformOrigin='50% 0';pt.style.transform='translateX(-50%) rotate('+(-flick*24).toFixed(1)+'deg)'}
+  if(t<W+M+S2)requestAnimationFrame(step);else{wr.style.transform='rotate('+to+'deg)';if(pt)pt.style.transform='translateX(-50%)';sfx('tick');glow()}}
+ requestAnimationFrame(step)};
 function ask(c){var q=pick(c);if(!q){alert('No hay preguntas para esta categoría con ese público.');turn();return}
  var o=sh(q.o.map(function(t,i){return{t:t,ok:i===0}}));qs={q:q,o:o,done:false};
  $('wheelCard').hidden=true;$('qCard').hidden=false;$('q').style.background=COL[c];$('qc').innerHTML=ico(c)+' '+esc(CATS[c][0]+' · '+P[cur].name);$('qt').textContent=q.q;$('fb').innerHTML='';$('nx').hidden=true;

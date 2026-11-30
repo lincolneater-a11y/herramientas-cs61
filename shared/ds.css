@@ -139,7 +139,8 @@ details>summary{cursor:pointer}
 @keyframes ds-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes ds-pop{0%{opacity:0;transform:scale(.92)}70%{transform:scale(1.02)}100%{opacity:1;transform:none}}
 .view:not([hidden]),.card.ds-in{animation:ds-in .28s var(--ds-ease) both}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){html:not([data-ds="game"]) *,html:not([data-ds="game"]) *::before,html:not([data-ds="game"]) *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}html[data-ds="game"]{scroll-behavior:auto}}
+/* En los juegos la animación es parte del juego (giro de la ruleta, dado, fichas, felicitaciones): se mantiene aunque el dispositivo tenga activado "reducir movimiento". */
 
 /* ---------- 7. Íconos propios ---------- */
 .ic-s{width:1.15em;height:1.15em;vertical-align:-.2em;stroke:currentColor;fill:none;flex:none}
