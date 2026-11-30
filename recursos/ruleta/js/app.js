@@ -237,7 +237,7 @@
     } else {
       b[i].classList.add("wrong"); b[i].disabled = true; state.attempt++; sfx.no();
       if (state.attempt === 1) {
-        $("qHint").textContent = "¡Casi! Tenés una segunda oportunidad.";
+        var hn = $("qHint"); hn.textContent = ""; var hi = new Image(); hi.src = "assets/iconos/ruleta_segundo_intento.webp"; hi.alt = ""; hi.className = "h-icon"; hn.appendChild(hi); hn.appendChild(document.createTextNode("¡Casi! Tenés una segunda oportunidad."));
       } else {
         b.forEach(function (x, k) { x.disabled = true; if (state.opts[k].ok) x.classList.add("right"); });
         finish("learn");
@@ -254,6 +254,7 @@
       if (kind === "good1") { h.textContent = "¡Correcto!"; h.className = "result-head good"; }
       else if (kind === "good2") { h.textContent = "¡Muy bien, a la segunda!"; h.className = "result-head good"; }
       else { h.textContent = "¡Gracias por participar!"; h.className = "result-head learn"; }
+      var ri = $("rIcon"); ri.src = "assets/iconos/" + (good ? "ruleta_correcto" : "ruleta_no_acierto") + ".webp"; ri.hidden = false;
       var ok = state.opts.filter(function (o) { return o.ok; })[0].t;
       $("rExp").textContent = (kind === "learn" ? "La respuesta era: " + ok + ". " : "") + state.cur.e;
       show("r"); if (!good) { sfx.win(); confetti(false); duckOn(); setTimeout(duckOff, 1800); }
