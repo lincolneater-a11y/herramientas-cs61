@@ -16,7 +16,7 @@ select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line
 :focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 .hint{font-size:.88rem;color:var(--ink2)}
 .score{display:flex;gap:10px;flex-wrap:wrap}.pl{flex:1 1 200px;border:3px solid var(--line);border-radius:14px;background:var(--s);padding:8px 10px}.pl.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(224,168,46,.35)}
-.pl b{display:block;font-size:1rem}.cr{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}.cr span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:1.05rem;background:var(--bg);border:2px dashed var(--line);filter:grayscale(1);opacity:.55}.cr span.h{opacity:1;filter:none;border-style:solid;position:relative}.cr span.h::after{content:"½";position:absolute;right:-4px;bottom:-6px;font-size:.62rem;font-weight:800;background:var(--gold);color:#000;border-radius:8px;padding:0 3px}.cr span.f{opacity:1;filter:none;border:3px solid var(--gold);background:var(--s)}
+.pl b{display:block;font-size:1rem}.cr{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}.ci{width:1.35em;height:1.35em;object-fit:contain;vertical-align:-.3em}.cr .ci{width:24px;height:24px;vertical-align:baseline}.cr span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:1.05rem;background:var(--bg);border:2px dashed var(--line);filter:grayscale(1);opacity:.55}.cr span.h{opacity:1;filter:none;border-style:solid;position:relative}.cr span.h::after{content:"½";position:absolute;right:-4px;bottom:-6px;font-size:.62rem;font-weight:800;background:var(--gold);color:#000;border-radius:8px;padding:0 3px}.cr span.f{opacity:1;filter:none;border:3px solid var(--gold);background:var(--s)}
 .stage{display:grid;place-items:center;padding:8px 0}.wheelbox{position:relative;width:min(86vw,420px);aspect-ratio:1}.wrot{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none;transition:transform 4.2s cubic-bezier(.12,.7,.1,1);will-change:transform}.wrot svg{width:100%;height:100%;display:block}.hub{position:absolute;left:50%;top:50%;width:13%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#14304f;border:4px solid #fff;z-index:1}.ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--hdr);filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));z-index:2}
 .turn{text-align:center;font-size:1.25rem;font-weight:800;margin:6px 0}
 .q{border-radius:16px;color:#fff;padding:18px 20px}.q .cat{font-weight:800;opacity:.95;letter-spacing:.03em;text-transform:uppercase;font-size:.9rem}.q h3{margin:8px 0 0;font-size:clamp(1.25rem,3.4vw,1.9rem);line-height:1.25}
@@ -53,6 +53,8 @@ select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line
 <script>
 (function(){
 var CATS=[['¿Qué es la diabetes?','🩺'],['Alimentación','🍎'],['Actividad física','🏃'],['Control y tratamiento','💉'],['Cuidados y complicaciones','👣'],['Día Mundial y prevención','🌍']];
+var ICF=['estetoscopio','manzana','actividad_fisica','tratamiento','cuidado_pies','diabetes_mundo'];
+function ico(i){return '<img class="ci" src="img/'+ICF[i]+'.webp" alt="" draggable="false" onerror="this.replaceWith(document.createTextNode(\''+CATS[i][1]+'\'))">'}
 /* c: categoría · a: n=chicos, a=adultos, x=ambos · o[0] es la correcta */
 var Q=[
 {c:0,a:'x',q:'¿Qué sube en la sangre cuando una persona tiene diabetes?',o:['La glucosa (el azúcar)','El calcio','El sodio','El hierro'],e:'En la diabetes hay demasiada glucosa en la sangre porque falta insulina o no funciona bien.'},
@@ -129,23 +131,23 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 var COL=['#1d5fa8','#c2410c','#1f7a3d','#6b4fa0','#a21f4a','#0d7a85'];
 function names(){var n=+$('np').value,h='';for(var i=0;i<n;i++)h+='<label class="f">Nombre del jugador o equipo '+(i+1)+'<input type="text" maxlength="24" data-n="'+i+'" placeholder="Jugador '+(i+1)+'"></label>';$('names').innerHTML=h}
 $('np').onchange=names;names();
-$('leg').innerHTML=CATS.map(function(c,i){return '<span style="background:'+COL[i]+'">'+c[1]+' '+c[0]+'</span>'}).join('');
+$('leg').innerHTML=CATS.map(function(c,i){return '<span style="background:'+COL[i]+'">'+ico(i)+' '+c[0]+'</span>'}).join('');
 function wheel(){var g='',R=104,r=0;for(var i=0;i<6;i++){var a0=(i*60-90)*Math.PI/180,a1=((i+1)*60-90)*Math.PI/180,x0=R*Math.cos(a0),y0=R*Math.sin(a0),x1=R*Math.cos(a1),y1=R*Math.sin(a1),am=((i*60+30)-90)*Math.PI/180;
- g+='<path d="M0 0 L'+x0+' '+y0+' A'+R+' '+R+' 0 0 1 '+x1+' '+y1+' Z" fill="'+COL[i]+'" stroke="#fff" stroke-width="2"/><text x="'+(66*Math.cos(am))+'" y="'+(66*Math.sin(am)+8)+'" font-size="26" text-anchor="middle">'+CATS[i][1]+'</text>'}
+ g+='<path d="M0 0 L'+x0+' '+y0+' A'+R+' '+R+' 0 0 1 '+x1+' '+y1+' Z" fill="'+COL[i]+'" stroke="#fff" stroke-width="2"/><image href="img/'+ICF[i]+'.webp" x="'+(66*Math.cos(am)-17)+'" y="'+(66*Math.sin(am)-17)+'" width="34" height="34" preserveAspectRatio="xMidYMid meet"/>'}
  $('whs').innerHTML=g}
 wheel();paintSnd();$('tm').onclick=function(){snd.m=!snd.m;ls('cs61_pq_m',snd.m?'1':'0');paintSnd();playMusic(!$('s2').hidden)};$('tf').onclick=function(){snd.f=!snd.f;ls('cs61_pq_f',snd.f?'1':'0');paintSnd();if(snd.f)sfx('tick')};
 function start(){var n=+$('np').value;P=[];for(var i=0;i<n;i++){var v=document.querySelector('[data-n="'+i+'"]').value.trim();P.push({name:v||('Jugador '+(i+1)),hits:[0,0,0,0,0,0],ok:0,tot:0})}
  S={aud:$('aud').value,goal:+$('goal').value,tmr:+$('tmr').value};cur=0;queues={};rot=0;$('wrot').style.transition='none';$('wrot').style.transform='rotate(0deg)';
  $('s1').hidden=true;$('s3').hidden=true;$('s2').hidden=false;ac();playMusic(true);turn()}
 function crowns(p){return p.hits.filter(function(h){return h>=2}).length}
-function score(){$('sc').innerHTML=P.map(function(p,i){return '<div class="pl'+(i===cur?' on':'')+'"><b>'+esc(p.name)+' · '+crowns(p)+' 👑</b><div class="cr">'+CATS.map(function(c,k){return '<span class="'+(p.hits[k]>=2?'f':p.hits[k]===1?'h':'')+'" title="'+esc(c[0])+'">'+c[1]+'</span>'}).join('')+'</div></div>'}).join('')}
+function score(){$('sc').innerHTML=P.map(function(p,i){return '<div class="pl'+(i===cur?' on':'')+'"><b>'+esc(p.name)+' · '+crowns(p)+' 👑</b><div class="cr">'+CATS.map(function(c,k){return '<span class="'+(p.hits[k]>=2?'f':p.hits[k]===1?'h':'')+'" title="'+esc(c[0])+'">'+ico(k)+'</span>'}).join('')+'</div></div>'}).join('')}
 function turn(){score();$('qCard').hidden=true;$('wheelCard').hidden=false;$('turn').textContent='Turno de '+P[cur].name;$('spin').disabled=false;busy=false;$('spin').focus()}
 function pick(c){if(!queues[c]||!queues[c].length){queues[c]=sh(Q.filter(function(q){return q.c===c&&(S.aud==='x'||q.a==='x'||q.a===S.aud)}))}return queues[c].pop()}
 $('spin').onclick=function(){if(busy)return;busy=true;$('spin').disabled=true;var c=Math.floor(Math.random()*6),jit=Math.random()*40-20,base=360-(c*60+30)+jit,cur360=((rot%360)+360)%360,d=((base-cur360)%360+360)%360;rot+=360*5+d;
  sfx('spin');$('wrot').style.transition='transform 4.2s cubic-bezier(.12,.7,.1,1)';$('wrot').style.transform='rotate('+rot+'deg)';setTimeout(function(){ask(c)},4500)};
 function ask(c){var q=pick(c);if(!q){alert('No hay preguntas para esta categoría con ese público.');turn();return}
  var o=sh(q.o.map(function(t,i){return{t:t,ok:i===0}}));qs={q:q,o:o,done:false};
- $('wheelCard').hidden=true;$('qCard').hidden=false;$('q').style.background=COL[c];$('qc').textContent=CATS[c][1]+' '+CATS[c][0]+' · '+P[cur].name;$('qt').textContent=q.q;$('fb').innerHTML='';$('nx').hidden=true;
+ $('wheelCard').hidden=true;$('qCard').hidden=false;$('q').style.background=COL[c];$('qc').innerHTML=ico(c)+' '+esc(CATS[c][0]+' · '+P[cur].name);$('qt').textContent=q.q;$('fb').innerHTML='';$('nx').hidden=true;
  $('opts').innerHTML=o.map(function(x,i){return '<button class="o" type="button" data-i="'+i+'"><b>'+'ABCD'[i]+'</b><span>'+esc(x.t)+'</span></button>'}).join('');
  document.querySelectorAll('.o').forEach(function(b){b.onclick=function(){answer(+b.dataset.i)}});
  clearInterval(tim);$('tmw').hidden=!S.tmr;if(S.tmr){var t0=Date.now(),T=S.tmr*1000;$('tmb').style.width='100%';tim=setInterval(function(){var f=1-(Date.now()-t0)/T;$('tmb').style.width=Math.max(f,0)*100+'%';if(f<=0){clearInterval(tim);answer(-1)}},100)}}
