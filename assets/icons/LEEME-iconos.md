@@ -8,6 +8,7 @@ WebP con fondo transparente, 384×384 px, en `assets/icons/`. Un mismo archivo s
 | enfermeria | Perfil Enfermería | Selección de perfil |
 | medicina | Perfil Medicina | Selección de perfil |
 | agente-sanitario | Perfil Agente sanitario (APS) | Selección de perfil |
+| historia-clinica | Historia clínica compartida (legajo) | Menú principal |
 | otro-perfil | Otro perfil | Selección de perfil |
 | pediatria | Pediatría | Selección de especialidad |
 | clinica-diabetologia-nefrologia | Clínica, diabetología y nefrología | Selección de especialidad |

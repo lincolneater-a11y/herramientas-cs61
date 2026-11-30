@@ -132,6 +132,15 @@ details.gr{border:1px solid var(--line);border-radius:10px;margin:10px 0;backgro
     $('lb-find').textContent = 'Verificar cargas anteriores'; $('lb-save').textContent = 'Guardar resultados'; document.title = 'Laboratorio · Carga de resultados · CS 61';
     $('lb-hist').innerHTML = '<p class="sub" style="font-size:.86rem">Aquí aparecen las cargas ya registradas del paciente (fecha y laboratorio).</p>';
   }
+  /* ---------- modo solo lectura (perfil «Otro»): ver los resultados cargados por el laboratorio ---------- */
+  if (/[?&]modo=ver/.test(location.search)) {
+    $('lb-h1').textContent = 'Laboratorio · Ver resultados'; document.title = 'Laboratorio · Ver resultados · CS 61';
+    $('lb-sub').textContent = 'Ingrese el DNI o el código y pulse «Buscar resultados»: se muestran los resultados que cargó el laboratorio, calificados según la edad y el sexo. Esta vista no permite cargar ni modificar valores.';
+    $('lb-find').textContent = 'Buscar resultados';
+    [].forEach.call(document.querySelectorAll('.card > h3'), function (h) { if (/^2 · Valores/.test(h.textContent)) h.parentNode.hidden = true; });
+    ['lb-filecard', 'lb-savecard'].forEach(function (id) { var e = $(id); if (e) e.hidden = true; });
+    var vd = false; new MutationObserver(function () { var b = $('lb-hist').querySelector('[data-load]'); if (b && !vd) { vd = true; b.click(); } else if (!b) vd = false; }).observe($('lb-hist'), { childList: true, subtree: true });
+  }
 
   if (!BQ) {
     $('lb-sub').innerHTML = 'Cargue los valores del informe (uno por uno o pegando el texto) y la herramienta indica si cada uno está <b>bajo</b>, <b>normal</b> o <b>alto</b>, calcula índices (HOMA-IR, LDL, filtrado glomerular, saturación de transferrina) y compara con el estudio anterior. Con el DNI puede <b>consultar</b> los estudios que el laboratorio cargó. Lo que escriba acá es sólo para calificar: no se guarda en ningún lado.';
