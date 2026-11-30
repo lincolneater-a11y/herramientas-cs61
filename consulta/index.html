@@ -109,6 +109,7 @@ button.red{background:var(--bord);border-color:var(--bord);color:#fff}
   <div class="prof"><label for="prof">Profesional</label><input id="prof" type="text" placeholder="Nombre y apellido" autocomplete="off"></div>
 </div></header>
 <div class="wrap">
+<div class="aviso" id="ctxbox" hidden style="border-color:#4fc1c9"></div>
 <div class="aviso"><strong>Antes de empezar.</strong> Pida el consentimiento de la persona para grabar. Funciona en <strong>Chrome o Edge</strong>, con internet y permiso de micrófono. No hace falta marcar quién habla: la IA lo deduce del contexto. Para consultar otra herramienta durante la consulta use «Otras herramientas» (no corta la grabación). La nota la revisa y firma el profesional: la IA propone, usted decide.</div>
 <div class="grid">
   <section class="card" aria-labelledby="h-tx">
@@ -235,17 +236,26 @@ var PRESETS=[
 if(window.CS61B)CS61B.presets.forEach(function(p){if(!PRESETS.some(function(q){return q.id===p.id}))PRESETS.push(p)});
 var S={prof:'',plans:[],cur:LIBRE,auto:[],gl:[],vsel:['nut','arg'],vcus:'',vals:{},dudas:[]};
 var busy=null;
+var PERF_VOC={nutricion:['nut','arg'],pediatria:['ped','nut','arg'],clinica:['cardio','nut','arg'],gineco:['emb','nut','arg'],medicina:['nut','cardio','arg'],enfermeria:['ped','cardio','arg'],aps:['nut','arg'],bioquimica:['arg'],jefatura:['nut','arg'],otro:['nut','arg']};
+var PERF_ROL={nutricion:['un/a nutricionista','nutrición'],pediatria:['un/a médico/a pediatra','pediatría'],clinica:['un/a médico/a clínico/a','clínica médica'],gineco:['un/a médico/a ginecólogo/a u obstetra','ginecología y obstetricia'],medicina:['un/a médico/a','medicina'],enfermeria:['un/a enfermero/a','enfermería'],aps:['un/a agente sanitario/a','atención primaria'],bioquimica:['un/a bioquímico/a','laboratorio'],jefatura:['un/a profesional de la salud','salud'],otro:['un/a profesional de la salud','salud']};
+function perfilKey(){try{return localStorage.getItem('cs61_perfil')||''}catch(e){return ''}}
+function defVsel(){return (PERF_VOC[perfilKey()]||['nut','arg']).slice()}
+function ctxLeg(){try{var f=window.parent!==window&&window.parent.CS61_CTX;return f?f():null}catch(e){return null}}
+function ctxSel(){var c=ctxLeg();return c&&c.presets?c.presets:[]}
+function updCtx(){var b=document.getElementById('ctxbox');if(!b)return;var c=ctxLeg();if(c&&c.lineas&&c.lineas.length){b.hidden=false;b.innerHTML='<strong>Contexto del legajo (se usa solo para entender mejor los términos):</strong> '+c.lineas.map(function(x){return String(x).replace(/[<>&]/g,'')}).join(' · ')}else b.hidden=true}
+setInterval(updCtx,2500);setTimeout(updCtx,600);
+function rolize(p){var k=perfilKey(),R=PERF_ROL[k];if(!R||k==='nutricion')return p;return p.replace(/un nutricionista/g,R[0]).replace(/nutricionista/g,R[0]).replace(/nota clínica de nutrición/g,'nota clínica de '+R[1]).replace(/historia clínica de nutrición/g,'historia clínica de '+R[1])}
 
 /* ---------- almacenamiento ---------- */
 function pk(){return 'cs61_cons2_'+(S.prof||'').trim().toLowerCase().replace(/\s+/g,'_')}
 function defGl(){return [{a:'ache te a',b:'HTA'},{a:'de be te dos',b:'DBT2'},{a:'i eme ce',b:'IMC'},{a:'hemoglobina glicosilada',b:'HbA1c'},{a:'colesterol malo',b:'LDL'}]}
 function loadCfg(){
-  S.plans=[];S.cur=LIBRE;S.gl=defGl();S.vsel=['nut','arg'];S.vcus='';loadBank();
+  S.plans=[];S.cur=LIBRE;S.gl=defGl();S.vsel=defVsel();S.vcus='';S.vu=false;loadBank();
   var j=lsGet(pk());
-  if(j){try{var o=JSON.parse(j);if(o.plans)S.plans=o.plans;if(o.cur)S.cur=o.cur;if(o.gl)S.gl=o.gl;if(o.vsel)S.vsel=o.vsel;if(typeof o.vcus==='string')S.vcus=o.vcus}catch(e){}}
+  if(j){try{var o=JSON.parse(j);if(o.plans)S.plans=o.plans;if(o.cur)S.cur=o.cur;if(o.gl)S.gl=o.gl;if(o.vsel&&(o.vu||JSON.stringify(o.vsel.slice().sort())!==JSON.stringify(['arg','nut']))){S.vsel=o.vsel;S.vu=true};if(typeof o.vcus==='string')S.vcus=o.vcus}catch(e){}}
   if(S.cur!==LIBRE&&S.cur!==BASEN&&!S.plans.some(function(p){return p.name===S.cur}))S.cur=LIBRE;
 }
-function saveCfg(){IDX=null;lsSet(pk(),JSON.stringify({plans:S.plans,cur:S.cur,gl:S.gl,vsel:S.vsel,vcus:S.vcus}))}
+function saveCfg(){IDX=null;lsSet(pk(),JSON.stringify({plans:S.plans,cur:S.cur,gl:S.gl,vsel:S.vsel,vu:!!S.vu,vcus:S.vcus}))}
 function saveDraft(){lsSet('cs61_cons2_draft',JSON.stringify({tx:$('tx').value,vals:S.vals,dudas:S.dudas,auto:S.auto}))}
 function userPlan(){return S.plans.filter(function(p){return p.name===S.cur})[0]||null}
 function tpl(){if(S.cur===LIBRE)return S.auto;if(S.cur===BASEN)return BASE;var p=userPlan();return p?p.tpl:S.auto}
@@ -338,7 +348,7 @@ $('plan-del').onclick=function(){
 $('gl-ed').addEventListener('input',function(e){var t=e.target,a=t.getAttribute('data-ga'),b=t.getAttribute('data-gb');if(a!=null)S.gl[a].a=t.value;if(b!=null)S.gl[b].b=t.value;saveCfg()});
 $('gl-ed').addEventListener('click',function(e){var t=e.target.closest('button');if(t&&t.getAttribute('data-gdel')!=null){S.gl.splice(+t.getAttribute('data-gdel'),1);saveCfg();renderCfg()}});
 $('gl-add').onclick=function(){S.gl.push({a:'',b:''});saveCfg();renderCfg()};
-$('voc-presets').addEventListener('change',function(e){var id=e.target.getAttribute('data-pre');if(!id)return;S.vsel=S.vsel.filter(function(x){return x!==id});if(e.target.checked)S.vsel.push(id);saveCfg()});
+$('voc-presets').addEventListener('change',function(e){var id=e.target.getAttribute('data-pre');if(!id)return;S.vsel=S.vsel.filter(function(x){return x!==id});if(e.target.checked)S.vsel.push(id);S.vu=true;saveCfg()});
 $('voc-cus').addEventListener('change',function(){S.vcus=$('voc-cus').value;saveCfg()});
 
 /* ---------- lectura de archivos (txt, docx, xlsx) ---------- */
@@ -412,7 +422,7 @@ function applyGl(txt){
 $('gl-apply').onclick=function(){var n=applyGl($('tx').value);var c=n!==$('tx').value;$('tx').value=n;saveDraft();$('stat').textContent=c?'Glosario aplicado al texto.':'No había términos del glosario para corregir.'};
 function vocab(){
   var set={},out=[];
-  S.vsel.forEach(function(id){PRESETS.forEach(function(p){if(p.id===id)p.t.forEach(function(x){if(!set[x]){set[x]=1;out.push(x)}})})});
+  S.vsel.concat(ctxSel()).forEach(function(id){PRESETS.forEach(function(p){if(p.id===id)p.t.forEach(function(x){if(!set[x]){set[x]=1;out.push(x)}})})});
   S.vcus.split(/[\n,;]+/).forEach(function(x){x=x.trim();if(x&&!set[x]){set[x]=1;out.push(x)}});
   return out.slice(0,1500);
 }
@@ -462,7 +472,7 @@ function vocabFor(txt){
   if(!IDX)buildIdx();
   var set={},out=[];
   function add(t){var k=t.toLowerCase();if(!set[k]){set[k]=1;out.push(t)}}
-  S.vsel.forEach(function(id){PRESETS.forEach(function(p){if(p.id===id)p.t.forEach(add)})});
+  S.vsel.concat(ctxSel()).forEach(function(id){PRESETS.forEach(function(p){if(p.id===id)p.t.forEach(add)})});
   S.vcus.split(/[\n,;]+/).forEach(function(x){x=x.trim();if(x)add(x)});
   var base=out.slice(0,1200);out=base;set={};base.forEach(function(t){set[t.toLowerCase()]=1});
   var rel=[];
@@ -576,9 +586,11 @@ function buildPrompt(txt){
   else p+='BLOQUES (nombre [formato] — qué incluye). Completá exactamente estos bloques, con el nombre dado:\n'+T.map(function(f){return f.label+' ['+(f.fmt==='l'?'LISTA: una idea por línea, cada línea empieza con "- "':'PÁRRAFO')+'] — '+(f.hint||'')}).join('\n')+'\nSi un bloque no tiene información en la consulta, devolvelo vacío.\n';
   p+='GLOSARIO (escuchado → correcto):\n'+(glAll().filter(function(x){return S.gl.indexOf(x)>=0||txt.toLowerCase().indexOf(x.a.toLowerCase())>=0}).slice(0,600).map(function(x){return x.a+' → '+x.b}).join('\n')||'(vacío)')
    +'\nVOCABULARIO (términos correctos de la especialidad y del banco, seleccionados por su parecido con lo transcripto; si algo transcripto suena parecido, usá este término):\n'+(vocabFor(txt).join(', ')||'(vacío)')
+   +(function(){var c=ctxLeg();return c&&c.texto?'\nCONTEXTO CLÍNICO PREVIO DEL PACIENTE (cargado en el legajo; solo orienta la interpretación de términos y abreviaturas: NO lo agregues a la nota ni a las dudas si no se mencionó en la consulta):\n'+c.texto:''})()
    +'\nBLOQUES YA EDITADOS POR EL PROFESIONAL (no los reescribas; no los incluyas en la respuesta):\n'+JSON.stringify(locked)
    +'\nBORRADOR ACTUAL (podés mejorarlo con la transcripción completa):\n'+JSON.stringify(cur)
    +'\nTRANSCRIPCIÓN (los datos identificatorios se reemplazaron por [reservado] o [DNI]; no los incluyas en la nota, referite a "la persona" o "el paciente"):\n"""\n'+redact(txt)+'\n"""\n';
+  p=rolize(p);
   p+=libre?'Respondé SOLO JSON: {"bloques":[{"label":"","fmt":"p","texto":""}],"dudas":["..."]}':'Respondé SOLO JSON: {"campos":{"<nombre exacto del bloque>":"texto"},"dudas":["..."]}';
   return p;
 }
@@ -845,6 +857,7 @@ function renderAcu(d){
 $('acu-go').onclick=async function(){
   var nb=noteBody();if(nb.length<20){$('stat2').textContent='Primero genere la nota de la consulta.';return}
   var prompt='Sos asistente de un nutricionista de un centro de salud de Salta, Argentina. A partir de la nota de consulta ya redactada, preparás los tres textos que el profesional carga en el sistema Acuario: "datos" (Datos Comunidad Médica: resumen clínico breve y ordenado de lo relevante para otros profesionales: motivo, antecedentes, datos objetivos y situación nutricional), "diagnostico" (Diagnóstico sugerido: diagnósticos o problemas nutricionales que surgen de lo registrado; si el profesional dejó un diagnóstico, usalo; si no surge nada claro, escribí "A definir por el profesional") y "tratamiento" (Tratamiento: indicaciones y plan nutricional registrados en la nota; si no hay, escribí "A definir por el profesional"). REGLAS: usá SOLO lo que figura en la nota; no inventes datos ni indicaciones; sin nombres de personas ni DNI; español profesional, conciso, frases completas (sin abreviaturas ambiguas como "21/26": escribí "21 puntos de 26 posibles"). En "diagnostico" podés agregar al final una línea "Códigos de la lista de Acuario a considerar:" con 1 a 3 códigos de esta lista, sólo si corresponden claramente: '+ACU_CODES+'.\nNOTA:\n"""\n'+redact(nb)+'\n"""\nRespondé SOLO JSON: {"datos":"","diagnostico":"","tratamiento":""}';
+  prompt=rolize(prompt);
   $('acu-go').disabled=true;
   try{var r=parseJ(await callIA(prompt,null,'Preparando el resumen para Acuario…'));renderAcu({datos:String(r.datos||''),diagnostico:String(r.diagnostico||''),tratamiento:String(r.tratamiento||'')});$('stat').textContent='';$('stat2').textContent='Resumen listo. Revise antes de copiar.'}
   catch(e){$('stat2').textContent=(e&&e.msg)||'No se pudo preparar el resumen. Intente de nuevo.'}

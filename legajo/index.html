@@ -678,6 +678,25 @@ function summary(force){
  ['dat','dx','tto'].forEach(function(k){var e=$('r-'+k);if(!DIRTY[k]&&e.value!==v[k])e.value=v[k]});
  if(force)DIRTY={dat:false,dx:false,tto:false},['dat','dx','tto'].forEach(function(k){$('r-'+k).value=v[k]});
 }
+/* contexto clínico para la consulta asistida (solo categorías, sin nombre ni DNI) */
+window.CS61_CTX=function(){
+ try{
+  var g=curGroup(),L=[],pre={},dx=(fromAntro().dx||'')+'\n'+fromCv().dx.join('\n'),t=dx.toLowerCase(),ta=taLine().toLowerCase(),em=embLine().toLowerCase();
+  var gl={p:'embarazada',n:'menor de 6 años',e:'6 a 19 años',a:'adulto'}[g];
+  if(gl)L.push('Grupo: '+gl+(g!=='p'&&ageM()!==null?' ('+ageTxt()+')':'')+(P.sex==='F'?', sexo femenino':P.sex==='M'?', sexo masculino':''));
+  if(g==='p'){pre.emb=1;if(em){var ex=/exceso|excesiv|por encima/.test(em)?'ganancia de peso excesiva':/insuficiente|por debajo|baja ganancia/.test(em)?'ganancia de peso insuficiente':'';if(ex)L.push('Embarazo: '+ex);if(/obesidad/.test(em))L.push('IMC pregestacional en rango de obesidad');else if(/sobrepeso/.test(em))L.push('IMC pregestacional en rango de sobrepeso');else if(/bajo peso/.test(em))L.push('IMC pregestacional bajo')}}
+  if(g==='n'||g==='e')pre.ped=1;
+  var nu=[];if(/obesidad/.test(t))nu.push('obesidad');else if(/sobrepeso/.test(t))nu.push('sobrepeso');if(/emaciaci|desnutrici/.test(t))nu.push('desnutrición/emaciación');else if(/bajo peso/.test(t))nu.push('bajo peso');if(/talla baja|baja talla|retraso de talla/.test(t))nu.push('talla baja');if(/anemia/.test(t))nu.push('anemia');
+  if(nu.length){L.push('Valoración nutricional previa: '+nu.join(', '));pre.nut=1}
+  if(ta&&/hipertens|elevad|prehipert|estadio/.test(ta)){L.push('Tensión arterial elevada en controles previos');pre.cardio=1}
+  var cvT=fromCv().dat.concat(fromCv().dx).join(' ').toLowerCase();
+  if(/findrisc/.test(cvT)){var m=/riesgo (bajo|ligeramente elevado|moderado|alto|muy alto)/.exec(cvT);L.push('FINDRISC cargado'+(m?': riesgo '+m[1]:''));pre.cardio=1}
+  if(/cardiovascular/.test(cvT)){L.push('Riesgo cardiovascular evaluado');pre.cardio=1}
+  var fl=famLine();if(fl){var fm=fl.replace(/^[^:]*:\s*/,'').slice(0,260);if(fm&&!/sin enfermedades/i.test(fm))L.push('Antecedentes familiares: '+fm);if(/diabet|hipertens|cardi|infarto|dislip|colesterol|obesidad/i.test(fm))pre.cardio=1}
+  if(perfil()==='nutricion'&&DIETA.ok&&DIETA.t)L.push('Modelo de dieta elegido: '+DIETA.t);
+  return {perfil:perfil(),texto:L.join('\n'),lineas:L,presets:Object.keys(pre)};
+ }catch(e){return null}
+};
 function copy(t,btn){var done=function(){var o=btn.textContent;btn.textContent='Copiado ✓';setTimeout(function(){btn.textContent=o},1600)};
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){fallback(t,done)})}else fallback(t,done)}
 function fallback(t,done){var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(e){}x.remove();done()}
