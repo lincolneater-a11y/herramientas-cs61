@@ -23,6 +23,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .rail a{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:.9rem;font-weight:700}.rail a:hover{background:var(--tealsoft)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}.dot.on{background:var(--ok)}.dot.warn{background:var(--gold)}
 #rail{display:flex;flex-direction:column}@media(max-width:820px){#rail{flex-direction:row;flex-wrap:wrap;gap:6px}}
+.tb{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:800;font-size:.82rem}.tb.ok{background:#dff3e3;color:#14532d}.tb.mid{background:#fdf0c9;color:#7a4b00}.tb.bad{background:#fbd9d6;color:#7f1d1d}.tb.off{background:#e6ebf1;color:#334155}
+#ta-body th,#ta-body td{padding:6px 8px;border-bottom:1px solid var(--line)}
 .calc-slot{border-top:1px solid var(--line);margin-top:6px}.cs-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px 0}.cs-h b{font-size:1rem}
 .wins{display:flex;flex-direction:column;gap:12px;min-width:0}
 .win{background:var(--s);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -128,6 +130,7 @@ var W=[
  {id:'adol',t:'Psicoemocional y sexualidad (historia del adolescente)',native:true,g:'e'},
  {id:'clap',t:'Ficha del adolescente (CLAP): hábitos, examen e impresión',native:true,g:'e'},
  {id:'calc',t:'Antropometría ampliada: IMC, siluetas y cintura-talla',src:function(){return '../calculadora/'},note:'Escolar, adolescente y adulto',g:'epa'},
+ {id:'ta',t:'Tensión arterial (historial)',native:true},
  {id:'lab',t:'Laboratorio',src:function(){return '../laboratorio/'}},
  {id:'vac',t:'Calendario de vacunación',src:function(){return '../vacunas/'}},
  {id:'cv',t:'Registro cardiovascular (ECV y FINDRISC)',src:function(){return '../registro/'+(soloFind()?'#findrisc':'')},note:'Desde los 10 años',g:'epa'},
@@ -197,7 +200,7 @@ function status(){
 function applyP(){readForm();if(P.emb==='1'&&!P.sex){P.sex='F';$('p-sex').value='F'}lsSet('cs61_leg',P);status();pushAll();loadAdol();loadLeg();if($('ctl-body'))drawCtl();summary(true)}
 $('p-apply').addEventListener('click',function(){applyP();$('p-msg').textContent='Datos cargados en las ventanas abiertas. Las que abra después también los reciben.'});
 ['p-dob','p-sex','p-emb'].forEach(function(i){$(i).addEventListener('change',function(){applyP()})});
-$('p-new').addEventListener('click',function(){P={dni:'',cod:'',nom:'',sex:'',dob:''};lsSet('cs61_leg',P);writeForm();AD.sexKeyOK=false;AD.key='';clearAdol();LEG=legInit();P.emb='';HISTR=[];CTL_TODAY=false;['nac','alim','cpn','rsk','adu'].forEach(function(k){if($(LID[k]+'-body'))drawLeg(k)});if($('ctl-body'))drawCtl();tannerRef();DIRTY={dat:false,dx:false,tto:false};status();
+$('p-new').addEventListener('click',function(){P={dni:'',cod:'',nom:'',sex:'',dob:''};lsSet('cs61_leg',P);writeForm();AD.sexKeyOK=false;AD.key='';clearAdol();LEG=legInit();P.emb='';HISTR=[];TA=[];if(typeof drawTa==='function')drawTa();CTL_TODAY=false;['nac','alim','cpn','rsk','adu'].forEach(function(k){if($(LID[k]+'-body'))drawLeg(k)});if($('ctl-body'))drawCtl();tannerRef();DIRTY={dat:false,dx:false,tto:false};status();
  document.querySelectorAll('.wb iframe').forEach(function(fr){if(fr.closest('#w-asist'))return;try{fr.contentWindow.location.reload()}catch(e){fr.src=fr.src}});
  var cd0=cFrame();if(cd0&&cd0.getElementById('rec-stop').hidden){var cc=cd0.getElementById('clr');cc.click();cc.click()}
  ['dat','dx','tto'].forEach(function(k){$('r-'+k).value=''});DIRTY={dat:false,dx:false,tto:false};setTimeout(function(){summary(true)},400);
@@ -316,7 +319,7 @@ function saveSec(sec,datos,obs,m){
   else m.textContent=j&&j.error==='clave'?'La clave no coincide.':'No se pudo guardar ('+(j&&j.error||'sin respuesta')+'). Si dice «sin_codigo» o falla siempre, actualice el Apps Script (versión de la etapa 2).';
  }).catch(function(){m.textContent='No se pudo conectar: no se guardó.'});
 }
-function initNative(id,b){if(id==='adol')initAdol(b);else if(id==='fam')initFam(b);else if(id==='clap')initCl(b);else if(id==='ctl')initCtl(b);else if(LID[id])initLeg(id,b)}
+function initNative(id,b){if(id==='adol')initAdol(b);else if(id==='fam')initFam(b);else if(id==='clap')initCl(b);else if(id==='ctl')initCtl(b);else if(id==='ta')initTa(b);else if(LID[id])initLeg(id,b)}
 
 /* ---------- Familia: familiograma editable ---------- */
 var REL={abp:['Abuelo paterno','M',1],apa:['Abuela paterna','F',1],abm:['Abuelo materno','M',1],ama:['Abuela materna','F',1],pad:['Padre','M',2],mad:['Madre','F',2],tip:['Tío/a paterno/a','',2],tim:['Tío/a materno/a','',2],her:['Hermano/a','',3],par:['Pareja','',3],hij:['Hijo/a','',4]};
@@ -519,7 +522,7 @@ function summary(force){
  var lw=fromFrame('lab'),vw=fromFrame('vac'),cv=fromCv();
  var lab=lw?lastLine(lw.__sum):'',vac=vw?String(vw.__acu||'').trim():'';
  var imp=(CL.inc&&CL.v.imp)?'Impresión diagnóstica: '+CL.v.imp:'',ind=(CL.inc&&CL.v.ind)?CL.v.ind:'';
- var dat=[a.dat,aduAntro(),legLine('adu'),embLine(),legLine('cpn'),legLine('rsk'),legLine('nac'),legLine('alim'),(curGroup()==='p'||curGroup()==='a')?'':ctlLine(),famLine(),psicoLine(),sexLine(),clLine(),lab,vac].concat(cv.dat).filter(String).join('\n'),dx=[a.dx,imp].concat(cv.dx).filter(String).join('\n'),tto=[a.tto,ind].concat(cv.tto).filter(String).join('\n');
+ var dat=[a.dat,aduAntro(),legLine('adu'),taLine(),embLine(),legLine('cpn'),legLine('rsk'),legLine('nac'),legLine('alim'),(curGroup()==='p'||curGroup()==='a')?'':ctlLine(),famLine(),psicoLine(),sexLine(),clLine(),lab,vac].concat(cv.dat).filter(String).join('\n'),dx=[a.dx,imp].concat(cv.dx).filter(String).join('\n'),tto=[a.tto,ind].concat(cv.tto).filter(String).join('\n');
  var ca=consAcu();if(ca.dat)dat=dat+(dat?'\n':'')+ca.dat;if(ca.dx)dx=dx+(dx?'\n':'')+ca.dx;if(ca.tto)tto=tto+(tto?'\n':'')+ca.tto;
  if(AD.psico.ide==='Sí'||AD.psico.int==='Sí')tto=(tto?tto+'\n':'')+'Riesgo suicida referido: realizar evaluación inmediata e interconsulta con salud mental.';
  var v={dat:dat,dx:dx,tto:tto};
@@ -536,7 +539,7 @@ setInterval(function(){if($('res').getAttribute('data-ready'))summary(false);if(
 /* ---------- perfil: permisos visuales (sin clave) ---------- */
 var PERF_N={nutricion:'Nutrición',enfermeria:'Enfermería',aps:'Agente sanitario (APS)',pediatria:'Medicina · Pediatría',clinica:'Medicina · Clínica',gineco:'Medicina · Ginecología y obstetricia',medicina:'Medicina · Otra especialidad',bioquimica:'Bioquímica / laboratorio',otro:'Otro perfil'};
 var MED=['pediatria','medicina','gineco','clinica','enfermeria'];
-var EDIT={adol:MED,clap:MED,tanner:['pediatria'],nac:MED,cpn:MED,rsk:MED,adu:MED.concat(['nutricion']),alim:MED.concat(['nutricion']),lab:['bioquimica']};
+var EDIT={ta:Object.keys(PERF_N).filter(function(k){return k!=='bioquimica'}),adol:MED,clap:MED,tanner:['pediatria'],nac:MED,cpn:MED,rsk:MED,adu:MED.concat(['nutricion']),alim:MED.concat(['nutricion']),lab:['bioquimica']};
 function perfil(){try{return localStorage.getItem('cs61_perfil')||''}catch(e){return ''}}
 function canEdit(k){var p=perfil();return !p||(EDIT[k]||[]).indexOf(p)>-1}
 function roMsg(k){var p=perfil();return 'Su perfil ('+(PERF_N[p]||p)+') ve este apartado sin editarlo.'+(k==='lab'?' El laboratorio lo carga el perfil de bioquímica.':'')}
@@ -548,14 +551,14 @@ function roNative(id,bodyId){
 var LBQ={};
 function roFrames(){
  var fa=document.querySelector('#b-antro iframe');
- if(fa&&!canEdit('tanner')){try{var d=fa.contentDocument,c=d.getElementById('es-tancard');if(c){c.setAttribute('inert','');c.style.opacity='.6';if(!c.querySelector('.ro-note')){var n=d.createElement('p');n.className='ro-note';n.style.cssText='margin:0 0 8px;padding:6px 10px;border-radius:8px;background:#eef2f7;font-size:.85rem;font-weight:700';n.textContent='Solo lectura. '+roMsg('tanner');c.insertBefore(n,c.firstChild)}}}catch(e){}}
+ if(fa&&!canEdit('tanner')){try{var d=fa.contentDocument,c=d.getElementById('es-tancard');if(c){c.setAttribute('inert','');c.style.opacity='.6';if(!c.querySelector('.ro-note')){var n=d.createElement('p');n.className='ro-note';n.style.cssText='margin:0 0 8px;padding:6px 10px;border-radius:8px;background:#eef2f7;color:#14304f;font-size:.85rem;font-weight:700';n.textContent='Solo lectura. '+roMsg('tanner');c.insertBefore(n,c.firstChild)}}}catch(e){}}
  if(fa&&canEdit('tanner')){try{var d2=fa.contentDocument,c2=d2.getElementById('es-tancard');if(c2&&c2.hasAttribute('inert')){c2.removeAttribute('inert');c2.style.opacity='';var n2=c2.querySelector('.ro-note');if(n2)n2.remove()}}catch(e){}}
  var fl0=document.querySelector('#b-lab iframe');if(fl0&&canEdit('lab')){try{if(fl0.contentDocument.getElementById('ro-lab'))fl0.contentWindow.location.reload()}catch(e){}}
  var fl=document.querySelector('#b-lab iframe');
  if(fl&&!canEdit('lab')){try{var dl=fl.contentDocument;if(!dl.getElementById('lb-find'))throw 0;
   dl.querySelectorAll('input,select,textarea,button').forEach(function(e){if(e.closest('#lb-acc')||e.closest('#lb-hist')||['lb-print','lb-copy','lb-find','lb-dni'].indexOf(e.id)>-1)return;e.disabled=true});
   ['lb-savecard','lb-filecard'].forEach(function(id){var x=dl.getElementById(id);if(x)x.style.display='none'});
-  if(!dl.getElementById('ro-lab')){var m=dl.createElement('p');m.id='ro-lab';m.style.cssText='margin:8px 0;padding:8px 12px;border-radius:8px;background:#eef2f7;font-weight:700';m.textContent='Solo lectura: aquí se ven los resultados que cargó el laboratorio. '+roMsg('lab');var h=dl.querySelector('main,.wrap')||dl.body;h.insertBefore(m,h.firstChild)}
+  if(!dl.getElementById('ro-lab')){var m=dl.createElement('p');m.id='ro-lab';m.style.cssText='margin:8px 0;padding:8px 12px;border-radius:8px;background:#eef2f7;color:#14304f;font-weight:700';m.textContent='Solo lectura: aquí se ven los resultados que cargó el laboratorio. '+roMsg('lab');var h=dl.querySelector('main,.wrap')||dl.body;h.insertBefore(m,h.firstChild)}
   var key=(P.dni||P.cod||'').trim();
   if(LBQ.doc!==dl){LBQ={doc:dl,find:'',load:''}}
   if(key&&LBQ.find!==key&&cfg()){var fb=dl.getElementById('lb-find'),di=dl.getElementById('lb-dni');if(fb&&di){if(!di.value&&P.dni)setv(dl,'lb-dni',P.dni);LBQ.find=key;LBQ.t=Date.now();fb.click()}}
@@ -579,10 +582,10 @@ setInterval(roFrames,1500);
 function curGroup(){var m=ageM();return P.emb==='1'?'p':(m===null?'':(m<72?'n':(m<240?'e':'a')))}
 
 /* adultos en el perfil de nutrición: orden propio, calculadora solo de adultos y solo FINDRISC */
-var ORD_ADU={nutricion:['calc','req','cv','lab','adu','vac','fam']};
-['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_ADU[k]=['adu','calc','lab','cv','vac','fam']});
-var ORD_N={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_N[k]=['nac','antro','lab','alim','iodi','ctl','vac','fam']});
-var LASTG='';var ORD_E={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_E[k]=['clap','antro','adol','lab','cv','ctl','vac','fam']});
+var ORD_ADU={nutricion:['calc','req','ta','cv','lab','adu','vac','fam']};
+['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_ADU[k]=['adu','calc','ta','lab','cv','vac','fam']});
+var ORD_N={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_N[k]=['nac','antro','ta','lab','alim','iodi','ctl','vac','fam']});
+var LASTG='';var ORD_E={};['pediatria','medicina','gineco','clinica','enfermeria'].forEach(function(k){ORD_E[k]=['clap','antro','ta','adol','lab','cv','ctl','vac','fam']});
 function mergeOn(){return curGroup()==='e'&&MED.indexOf(perfil())>-1}
 function mergeCalc(){
  var on=mergeOn(),cb=$('b-calc'),ab=$('b-antro'),slot=$('calc-slot');if(!cb||!ab)return;
@@ -598,7 +601,7 @@ function putX(id){
  var b=$('b-'+id),fr=b&&b.querySelector('iframe'),d;if(!fr)return;
  try{d=fr.contentDocument}catch(e){return}if(!d||!d.head)return;
  var old=d.getElementById('xcss');if(old)old.remove();
- var css=id==='calc'&&mergeOn()?'header,section[aria-label="Datos"],section.card:not(#rc):not(#gc),#nt,#rc .row,#gc .row,#gc .note,#gc h2,#rc h2,#gr svg[aria-label^="IMC para la edad"]{display:none!important}':id==='calc'&&soloAdu()?'.tabs{display:none!important}':(id==='cv'&&soloFind()?'.tabs{display:none!important}':(id==='antro'&&MED.indexOf(perfil())>-1?'#lc-feed{display:none!important}':''));
+ var css=id==='calc'&&mergeOn()?'header,section[aria-label="Datos"],section.card:not(#rc):not(#gc),#nt,#rc .row,#gc .row,#gc .note,#gc h2,#rc h2,#gr svg[aria-label^="IMC para la edad"]{display:none!important}':id==='calc'&&soloAdu()?'.tabs{display:none!important}':(id==='cv'&&soloFind()?'.tabs{display:none!important}':(id==='cv'?'header.top,.hdr{display:block!important;position:static!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}header.top .brand,.hdr .brand{display:none!important}.hdr{position:static!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}':(id==='antro'&&MED.indexOf(perfil())>-1?'#lc-feed{display:none!important}':'')));
  if(css){var st=d.createElement('style');st.id='xcss';st.textContent=css;d.head.appendChild(st)}
  if(id==='cv'&&soloFind()){try{if(fr.contentWindow.location.hash!=='#findrisc')fr.contentWindow.location.hash='#findrisc'}catch(e){}}
  if(id==='calc'&&soloAdu()){try{var ta=d.getElementById('tA');if(ta&&ta.getAttribute('aria-pressed')!=='true')ta.click()}catch(e){}}
@@ -633,7 +636,8 @@ function loadLeg(){
  post(cfg().key,{legget:{codigo:cod}}).then(function(j){
   if(!j||!j.ok)return;
   (j.filas||[]).forEach(function(f){if(f.seccion==='tanner'){LEG.tanner=f.datos||{};LEG.tanner.fecha=f.fecha||''}else if(LEG[f.seccion]!==undefined){LEG[f.seccion]=f.datos||{};LEG.obs[f.seccion]=f.obs||''}});
-  ['nac','alim','cpn','rsk','adu'].forEach(function(k){if($(LID[k]+'-body'))drawLeg(k)});tannerRef();summary(true);
+  TA=(j.ta||[]).map(function(q){var d=q.datos||{};return {fecha:q.fecha,tas:+d.tas,tad:+d.tad,orig:d.orig||'legajo',prof:q.prof||''}}).filter(function(q){return q.tas>0&&q.tad>0});
+  ['nac','alim','cpn','rsk','adu'].forEach(function(k){if($(LID[k]+'-body'))drawLeg(k)});drawTa();tannerRef();summary(true);
  }).catch(function(){});
 }
 function saveLeg(sec,datos,obs,m){
@@ -852,6 +856,96 @@ function ctlLine(){
  if(!last)return '';
  return 'Controles de salud (cronograma 2025, orientativo): último registrado a '+last.l+' ('+fdt(last.done)+')'+(nxt?'; próximo según cronograma: '+nxt.l:'')+'.';
 }
+
+
+/* ---------- Tensión arterial: historial y clasificación (adultos; niños por percentiles AAP 2017) ---------- */
+var TA=[];
+var BPREF={"M":{"1":[[98,99,99,100,100,101,101],[52,52,53,53,54,54,54],[102,102,103,103,104,105,105],[54,54,55,55,56,57,57]],"2":[[100,100,101,102,103,103,104],[55,55,56,56,57,58,58],[104,105,105,106,107,107,108],[57,58,58,59,60,61,61]],"3":[[101,102,102,103,104,105,105],[58,58,59,59,60,61,61],[106,106,107,107,108,109,109],[60,61,61,62,63,64,64]],"4":[[102,103,104,105,105,106,107],[60,61,62,62,63,64,64],[107,107,108,108,109,110,110],[63,64,65,66,67,67,68]],"5":[[103,104,105,106,107,108,108],[63,64,65,65,66,67,67],[107,108,109,109,110,111,112],[66,67,68,69,70,70,71]],"6":[[105,105,106,107,109,110,110],[66,66,67,68,68,69,69],[108,109,110,111,112,113,114],[69,70,70,71,72,72,73]],"7":[[106,107,108,109,110,111,111],[68,68,69,70,70,71,71],[110,110,111,112,114,115,116],[71,71,72,73,73,74,74]],"8":[[107,108,109,110,111,112,112],[69,70,70,71,72,72,73],[111,112,112,114,115,116,117],[72,73,73,74,75,75,75]],"9":[[107,108,109,110,112,113,114],[70,71,72,73,74,74,74],[112,112,113,115,116,118,119],[74,74,75,76,76,77,77]],"10":[[108,109,111,112,113,115,116],[72,73,74,74,75,75,76],[112,113,114,116,118,120,121],[76,76,77,77,78,78,78]],"11":[[110,111,112,114,116,117,118],[74,74,75,75,75,76,76],[114,114,116,118,120,123,124],[77,78,78,78,78,78,78]],"12":[[113,114,115,117,119,121,122],[75,75,75,75,75,76,76],[116,117,118,121,124,126,128],[78,78,78,78,78,79,79]]},"F":{"1":[[98,99,99,100,101,102,102],[54,55,56,56,57,58,58],[101,102,102,103,104,105,105],[59,59,60,60,61,62,62]],"2":[[101,101,102,103,104,105,106],[58,58,59,60,61,62,62],[104,105,106,106,107,108,109],[62,63,63,64,65,66,66]],"3":[[102,103,104,104,105,106,107],[60,61,61,62,63,64,65],[106,106,107,108,109,110,110],[64,65,65,66,67,68,69]],"4":[[103,104,105,106,107,108,108],[62,63,64,65,66,67,67],[107,108,109,109,110,111,112],[66,67,68,69,70,70,71]],"5":[[104,105,106,107,108,109,110],[64,65,66,67,68,69,70],[108,109,109,110,111,112,113],[68,69,70,71,72,73,73]],"6":[[105,106,107,108,109,110,111],[67,67,68,69,70,71,71],[109,109,110,111,112,113,114],[70,71,72,72,73,74,74]],"7":[[106,106,107,109,110,111,112],[68,68,69,70,71,72,72],[109,110,111,112,113,114,115],[72,72,73,73,74,74,75]],"8":[[107,107,108,110,111,112,113],[69,70,71,72,72,73,73],[110,111,112,113,115,116,117],[72,73,74,74,75,75,75]],"9":[[108,108,109,111,112,113,114],[71,71,72,73,73,73,73],[112,112,113,114,116,117,118],[74,74,75,75,75,75,75]],"10":[[109,110,111,112,113,115,116],[72,73,73,73,73,73,73],[113,114,114,116,117,119,120],[75,75,76,76,76,76,76]],"11":[[111,112,113,114,116,118,120],[74,74,74,74,74,75,75],[115,116,117,118,120,123,124],[76,77,77,77,77,77,77]],"12":[[114,115,116,118,120,122,122],[75,75,75,75,76,76,76],[118,119,120,122,124,125,126],[78,78,78,78,79,79,79]]}};
+var BPCOL=[5,10,25,50,75,90,95];
+function ncdf(z){var t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function isoDate(d){var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd}
+function taAgeYears(iso){if(!P.dob)return null;var a=new Date(P.dob+'T12:00:00'),b=new Date(iso+'T12:00:00');if(isNaN(a)||isNaN(b))return null;var y=b.getFullYear()-a.getFullYear();if(b.getMonth()<a.getMonth()||(b.getMonth()===a.getMonth()&&b.getDate()<a.getDate()))y--;return y}
+function taHeight(iso){
+ var best=null,t0=new Date(iso+'T12:00:00').getTime();
+ (HISTR||[]).forEach(function(f){var cm=+f.talla_cm,em=+f.edad_meses,fd=f.fecha?new Date(String(f.fecha).slice(0,10)+'T12:00:00').getTime():NaN;if(cm>0&&em>=0&&!isNaN(fd)){var dd=Math.abs(fd-t0);if(!best||dd<best.dd)best={cm:cm,m:em,dd:dd,f:String(f.fecha).slice(0,10)}}});
+ if(!best){var fr=document.querySelector('#b-antro iframe'),cm2=0;try{var d=fr&&fr.contentDocument;if(d){cm2=parseFloat((d.getElementById('es-h')||{}).value||(d.getElementById('lc-h')||{}).value)||0}}catch(e){}
+  var m=ageM();if(cm2>0&&m!==null)best={cm:cm2,m:m,dd:0,f:isoDate(new Date())}}
+ return best;
+}
+function taHeightPct(h){
+ if(!h)return null;var fw=fromFrame('antro'),sx=P.sex==='F'?'F':'M',z=null;
+ try{if(fw&&fw.CS61_hPct)return fw.CS61_hPct(sx,h.m,h.cm)}catch(e){}
+ return null;
+}
+function taClass(q){
+ var sys=q.tas,dia=q.tad,y=taAgeYears(q.fecha),o={lvl:0,cls:'ok',label:'',det:''};
+ if(y===null){o.label='Sin edad';o.cls='off';o.det='Cargue la fecha de nacimiento para clasificar.';return o}
+ if(y<1){o.label='No aplica';o.cls='off';o.det='Las tablas de referencia empiezan al año de edad.';return o}
+ var low=y<10?70+2*y:90;
+ if(sys<low||(y>=18&&dia<60)){o.label='Baja';o.cls='mid';o.det='Sistólica menor a '+low+' mmHg'+(y>=18?' o diastólica menor a 60':'')+'.';return o}
+ if(y>=18){
+  if(sys>=180||dia>=120){o.label='Muy alta';o.cls='bad';o.lvl=4;o.det='Mayor o igual a 180/120: valorar de inmediato.';return o}
+  if(sys>=140||dia>=90){o.label='Alta';o.cls='bad';o.lvl=3;o.det='Mayor o igual a 140/90.';return o}
+  if(sys>=120||dia>=80){o.label='Controlada';o.cls='ok';o.lvl=1;o.det='Por debajo de 140/90 (dentro del objetivo de control).';return o}
+  o.label='Normal';o.det='Menor a 120/80.';return o;
+ }
+ var L=['Normal','Elevada','Alta · etapa 1','Alta · etapa 2'],lv,ref='';
+ if(y>=13){
+  var ls=sys>=140?3:sys>=130?2:sys>=120?1:0,ld=dia>=90?3:dia>=80?2:0;lv=Math.max(ls,ld);ref='Adolescente de 13 años o más: normal menor a 120/80; elevada 120-129 con diastólica menor a 80; etapa 1 130/80; etapa 2 140/90 o más.';
+ }else{
+  var h=taHeight(q.fecha),hp=taHeightPct(h),col=3,nota='';
+  if(hp!==null){var bd=1e9;BPCOL.forEach(function(c,i){var dd=Math.abs(c-hp);if(dd<bd){bd=dd;col=i}});nota='Talla P'+Math.round(hp)+' (columna P'+BPCOL[col]+').'}
+  else nota=h?'No se pudo calcular el percentil de talla (abra Antropometría): se usó el percentil 50.':'No hay talla registrada: se usó el percentil 50 de talla.';
+  var T=(BPREF[P.sex==='F'?'F':'M']||{})[y];if(!T){o.label='Sin referencia';o.cls='off';return o}
+  var s90=T[0][col],d90=T[1][col],s95=T[2][col],d95=T[3][col];
+  var lS=sys>=Math.min(s95+12,140)?3:sys>=Math.min(s95,130)?2:sys>=Math.min(s90,120)?1:0;
+  var lD=dia>=Math.min(d95+12,90)?3:dia>=Math.min(d95,80)?2:dia>=Math.min(d90,80)?1:0;
+  lv=Math.max(lS,lD);ref='Referencia AAP 2017 ('+y+' años, '+(P.sex==='F'?'mujer':'varón')+'): P90 '+s90+'/'+d90+', P95 '+s95+'/'+d95+' mmHg. '+nota;
+ }
+ o.lvl=lv;o.label=L[lv];o.cls=lv===0?'ok':(lv===1?'mid':'bad');o.det=ref;return o;
+}
+function taSorted(){return TA.slice().sort(function(a,b){return a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0})}
+function taLine(){
+ var l=taSorted();if(!l.length)return '';var q=l[l.length-1],c=taClass(q);
+ return 'Tensión arterial: último control '+fdt(q.fecha)+': '+q.tas+'/'+q.tad+' mmHg ('+(c.label||'sin clasificar').toLowerCase()+')'+(l.length>1?'; '+l.length+' controles registrados':'')+'.';
+}
+function initTa(b){
+ var hoy=isoDate(new Date());
+ b.innerHTML='<div style="padding:12px 14px"><div id="ta-form" class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label style="display:grid;gap:2px;font-size:.82rem">Fecha<input type="date" id="ta-f" value="'+hoy+'"></label><label style="display:grid;gap:2px;font-size:.82rem">Sistólica (mmHg)<input type="number" id="ta-s" min="40" max="300" inputmode="numeric" style="width:110px"></label><label style="display:grid;gap:2px;font-size:.82rem">Diastólica (mmHg)<input type="number" id="ta-d" min="20" max="200" inputmode="numeric" style="width:110px"></label><button class="btn primary small" id="ta-add" type="button">Registrar control</button><span class="sub" id="ta-m" role="status"></span></div><div id="ta-body" style="margin-top:12px"></div></div>';
+ $('ta-add').addEventListener('click',saveTa);drawTa();
+}
+function saveTa(){
+ var m=$('ta-m'),f=$('ta-f').value,s=parseInt($('ta-s').value,10),d=parseInt($('ta-d').value,10);
+ if(!canEdit('ta')){m.textContent=roMsg('ta');return}
+ if(!f||!(s>=40&&s<=300)||!(d>=20&&d<=200)||d>=s){m.textContent='Revise la fecha y los valores (la sistólica debe ser mayor que la diastólica).';return}
+ var cod=legCode();if(!cod){m.textContent='Falta el código del paciente: use «Buscar en la planilla» o escríbalo arriba.';return}
+ if(!cfg()){m.textContent='Falta configurar la planilla.';return}
+ var rec={tipo:'leg',seccion:'ta',codigo:cod,fecha:f,datos:{tas:String(s),tad:String(d),orig:'legajo'},obs:'',prof:(cfg().prof||''),id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+ m.textContent='Guardando…';
+ post(cfg().key,{rec:rec}).then(function(j){
+  if(j&&j.ok){TA.push({fecha:f,tas:s,tad:d,orig:'legajo',prof:(cfg().prof||'')});m.textContent='Guardado ✓';$('ta-s').value='';$('ta-d').value='';drawTa();summary(true)}
+  else m.textContent='No se pudo guardar ('+(j&&j.error||'sin respuesta')+'). Actualice el Apps Script (versión con tensión arterial).';
+ }).catch(function(){m.textContent='No se pudo conectar: no se guardó.'});
+}
+function taChart(l){
+ if(l.length<2)return '';var W=620,H=150,pl=36,pr=10,pt=10,pb=22,mn=40,mx=Math.max(160,Math.max.apply(null,l.map(function(q){return q.tas}))+10);
+ var x=function(i){return pl+(W-pl-pr)*(l.length===1?0:i/(l.length-1))},y=function(v){return pt+(H-pt-pb)*(1-(v-mn)/(mx-mn))};
+ var ps=l.map(function(q,i){return x(i)+','+y(q.tas)}).join(' '),pd=l.map(function(q,i){return x(i)+','+y(q.tad)}).join(' ');
+ var g='';[60,80,100,120,140,160].forEach(function(v){if(v<=mx)g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="currentColor" opacity=".15"/><text x="4" y="'+(y(v)+4)+'" font-size="10" fill="currentColor" opacity=".7">'+v+'</text>'});
+ var dots=l.map(function(q,i){return '<circle cx="'+x(i)+'" cy="'+y(q.tas)+'" r="3.5" fill="#d9534f"/><circle cx="'+x(i)+'" cy="'+y(q.tad)+'" r="3.5" fill="#2a7fba"/>'}).join('');
+ return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:640px;height:auto;color:var(--ink)" role="img" aria-label="Evolución de la tensión arterial">'+g+'<polyline points="'+ps+'" fill="none" stroke="#d9534f" stroke-width="2"/><polyline points="'+pd+'" fill="none" stroke="#2a7fba" stroke-width="2"/>'+dots+'<text x="'+pl+'" y="'+(H-6)+'" font-size="10" fill="currentColor" opacity=".7">'+fdt(l[0].fecha)+'</text><text x="'+(W-pr)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">'+fdt(l[l.length-1].fecha)+'</text></svg><div class="sub" style="font-size:.8rem"><span style="color:#d9534f">&#9679;</span> Sistólica &nbsp; <span style="color:#2a7fba">&#9679;</span> Diastólica</div>';
+}
+function drawTa(){
+ var body=$('ta-body');if(!body)return;var l=taSorted(),h='';
+ if(!l.length){body.innerHTML='<p class="sub">Todavía no hay controles de tensión arterial. Se muestran los de la supervisión cardiovascular (ECV) y los que se registren aquí.</p>'+taNote();return}
+ var q=l[l.length-1],c=taClass(q);
+ h+='<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><span style="font-size:1.6rem;font-weight:800">'+q.tas+'/'+q.tad+' <small style="font-size:.8rem;font-weight:600">mmHg · '+fdt(q.fecha)+'</small></span><span class="tb '+c.cls+'">'+esc(c.label)+'</span></div><p class="sub" style="margin:4px 0 10px">'+esc(c.det)+'</p>';
+ h+=taChart(l);
+ h+='<div class="tbl" style="overflow:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:.9rem"><thead><tr><th align="left">Fecha</th><th align="left">TA</th><th align="left">Clasificación</th><th align="left">Origen</th><th align="left">Profesional</th></tr></thead><tbody>'+l.slice().reverse().map(function(r){var k=taClass(r);return '<tr><td>'+fdt(r.fecha)+'</td><td>'+r.tas+'/'+r.tad+'</td><td><span class="tb '+k.cls+'">'+esc(k.label)+'</span></td><td>'+(r.orig==='ecv'?'Supervisión ECV':'Legajo')+'</td><td>'+esc(r.prof||'')+'</td></tr>'}).join('')+'</tbody></table></div>'+taNote();
+ body.innerHTML=h;
+ var d=$('d-ta');if(d)d.className='dot on';
+}
+function taNote(){return '<p class="note" style="margin-top:10px">Clasificación orientativa; el diagnóstico de hipertensión requiere mediciones repetidas en distintas consultas. Adultos: baja menor a 90/60; normal menor a 120/80; controlada hasta 139/89; alta desde 140/90. Niños de 1 a 12 años: percentiles de la guía AAP 2017 según edad, sexo y talla (talla por curvas OMS; baja: sistólica menor a 70 + 2 × edad). Desde los 13 años: puntos de corte de la AAP 2017. En el embarazo, desde 140/90 corresponde una valoración inmediata.</p>'}
 
 /* ---------- referencia de Tanner previa ---------- */
 var TNR=['I','II','III','IV','V'];
