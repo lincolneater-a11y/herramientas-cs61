@@ -14,9 +14,9 @@ h2{margin:.2em 0 .3em;font-size:1.5rem}p.sub{margin:0 0 14px;color:var(--ink2)}
 .menu{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:16px}
 .mi{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px;text-align:left;border-top:8px solid var(--tec)}
 .mi:nth-child(2){border-top-color:var(--mit)}.mi:nth-child(3){border-top-color:var(--con)}.mi:nth-child(4){border-top-color:var(--sen)}
-.mi b{display:block;font-size:1.2rem;margin:4px 0}.mi span{color:var(--ink2);font-size:.92rem}.mi .em{font-size:2rem;display:block}
+.mi b{display:block;font-size:1.2rem;margin:4px 0}.mi span{color:var(--ink2);font-size:.92rem}.mi .em{font-size:2rem;display:block}.mi .gi{display:block;width:96px;height:96px;object-fit:contain;margin:-6px 0 4px;filter:drop-shadow(0 4px 6px rgba(20,48,79,.18));transition:transform .2s}.mi:hover .gi,.mi:focus-visible .gi{transform:scale(1.07) rotate(-2deg)}@media (prefers-reduced-motion:reduce){.mi .gi{transition:none}}
 .mi:hover,.mi:focus-visible{outline:3px solid var(--com)}
-.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.hero img{width:130px;height:130px}
+.hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.hero>div{flex:1 1 280px;min-width:0}.hero img{width:160px;height:160px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(20,48,79,.2))}
 .panel{background:#fff;border:2px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
 .panel h3{margin:0 0 8px;font-size:1.05rem}
 .opts{display:flex;gap:8px;flex-wrap:wrap}.opts label{display:flex;align-items:center;gap:6px;background:var(--crema);border:2px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700}
@@ -65,12 +65,12 @@ h2{margin:.2em 0 .3em;font-size:1.5rem}p.sub{margin:0 0 14px;color:var(--ink2)}
 <header><a href="../" aria-label="Volver a Recursos">← Recursos</a><h1>Juegos de lactancia materna</h1><button id="mus" type="button" aria-label="Música" aria-pressed="false" title="Música de cuna">🎵</button><button id="snd" aria-label="Sonido">🔊</button><button id="home" aria-label="Menú de juegos">Menú</button></header>
 <main>
 <section class="scr on" id="s-home">
- <div class="hero"><img src="img/mascota/mascota_bienvenida.svg" alt="Gota de leche sonriente, la mascota de los juegos"><div><h2>¡Hola! Vamos a jugar y a aprender sobre lactancia</h2><p class="sub">Para usar en la sala de espera, en talleres o en casa. Se puede jugar solo o en equipos, desde un celular, una tablet o proyectado en una pantalla.</p></div></div>
+ <div class="hero"><img src="img/ui/mascota_hero.webp" alt="Gota de leche sonriente abrazando a un bebé, la mascota de los juegos" width="160" height="160"><div><h2>¡Hola! Vamos a jugar y a aprender sobre lactancia</h2><p class="sub">Para usar en la sala de espera, en talleres o en casa. Se puede jugar solo o en equipos, desde un celular, una tablet o proyectado en una pantalla.</p></div></div>
  <div class="menu">
-  <button class="mi" data-go="oca"><span class="em">🎲</span><b>Juego de la Oca</b><span>Un camino de 25 casilleros hacia los 6 meses de lactancia exclusiva. De 1 a 4 jugadores.</span></button>
-  <button class="mi" data-go="pre"><span class="em">🎡</span><b>Preguntados</b><span>Girá la ruleta, respondé y ganá las 4 medallas de las categorías. De 1 a 4 equipos.</span></button>
-  <button class="mi" data-go="quiz"><span class="em">⏱️</span><b>Quiz rápido</b><span>Preguntas con tiempo y puntaje. Solo o por turnos. Con preguntas de imágenes.</span></button>
-  <button class="mi" data-go="pos"><span class="em">🤱</span><b>Posturas y técnica</b><span>Las 5 posturas para amamantar, el agarre y la extracción manual, para mirar y repasar.</span></button>
+  <button class="mi" data-go="oca"><img class="gi" src="img/ui/juego_oca.webp" alt="" width="96" height="96" loading="lazy"><b>Juego de la Oca</b><span>Un camino de 25 casilleros hacia los 6 meses de lactancia exclusiva. De 1 a 4 jugadores.</span></button>
+  <button class="mi" data-go="pre"><img class="gi" src="img/ui/juego_preguntados.webp" alt="" width="96" height="96" loading="lazy"><b>Preguntados</b><span>Girá la ruleta, respondé y ganá las 4 medallas de las categorías. De 1 a 4 equipos.</span></button>
+  <button class="mi" data-go="quiz"><img class="gi" src="img/ui/juego_quiz.webp" alt="" width="96" height="96" loading="lazy"><b>Quiz rápido</b><span>Preguntas con tiempo y puntaje. Solo o por turnos. Con preguntas de imágenes.</span></button>
+  <button class="mi" data-go="pos"><img class="gi" src="img/ui/juego_posturas.webp" alt="" width="96" height="96" loading="lazy"><b>Posturas y técnica</b><span>Las 5 posturas para amamantar, el agarre y la extracción manual, para mirar y repasar.</span></button>
  </div>
  <p class="sub" style="margin-top:18px;font-size:.86rem">Material educativo del Centro de Salud N.º 61. No reemplaza la consulta con el equipo de salud: ante dolor, grietas, fiebre o dudas sobre el peso del bebé, consultar.</p>
 </section>
