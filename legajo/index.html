@@ -137,7 +137,7 @@ var W=[
  {id:'asist',t:'Consulta asistida',src:function(){return '../consulta/'},top:true},
  {id:'iodi',t:'Desarrollo infantil (IODI)',src:function(){return '../desarrollo/?v=iodi'},note:'De 0 a 5 años',g:'n'}
 ];
-var CSSINJ='.hdr,header.top,.sw-tool,.pico{display:none!important}body{background:transparent!important}main,.wrap{max-width:none!important;padding-top:8px!important}';
+var CSSINJ='.acu,#es-acu,.foot,.src-list,.refs,.warnb:not(#lb-warn),#lb-copy,#v-copy,#d-copy,#fr-copy,#frq-copy,#ec-scopy,#fr-scopy{display:none!important}.hdr,header.top,.sw-tool,.pico{display:none!important}body{background:transparent!important}main,.wrap{max-width:none!important;padding-top:8px!important}';
 function build(){
  var h='',r='',th='';
  W.forEach(function(w){
@@ -164,13 +164,16 @@ function mkFrame(w,b){
  fr.addEventListener('load',function(){
   b.querySelector('.loading')&&b.querySelector('.loading').remove();
   try{var d=fr.contentDocument,s=d.createElement('style');s.textContent=CSSINJ;d.head.appendChild(s)}catch(e){}
-  putX(w.id);push(fr,w.id);fit(fr);
+  putX(w.id);try{stripFrame(fr.contentDocument)}catch(e){}push(fr,w.id);fit(fr);
  });
+}
+function stripFrame(d){
+ try{d.querySelectorAll('.card').forEach(function(c){var h=c.querySelector('h3');if(h&&/Fuentes|Resumen para Acuario/i.test(h.textContent))c.style.display='none'})}catch(e){}
 }
 function fit(fr){
  var t=setInterval(function(){
   if(!fr.isConnected){clearInterval(t);return}
-  try{var d=fr.contentDocument;if(!d||!d.body)return;var h=Math.ceil(d.body.getBoundingClientRect().height)+24;if(Math.abs(h-fr.offsetHeight)>6&&!fr.parentNode.hidden)fr.style.height=Math.max(h,320)+'px'}catch(e){}
+  try{var d=fr.contentDocument;if(!d||!d.body)return;stripFrame(d);var h=Math.ceil(d.body.getBoundingClientRect().height)+24;if(Math.abs(h-fr.offsetHeight)>6&&!fr.parentNode.hidden)fr.style.height=Math.max(h,320)+'px'}catch(e){}
  },700);
 }
 function setv(d,id,v){var e=d.getElementById(id);if(!e||v===undefined)return;if(e.value===v)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -280,11 +283,11 @@ function loadAdol(){
  AD.loadedFor=cod+AD.sexKeyOK;
  post(AD.sexKeyOK?sexKey():cfg().key,{adolget:{codigo:cod}}).then(function(j){
   if(!j||!j.ok)return;
-  (j.filas||[]).forEach(function(f){if(f.seccion==='sexo'){AD.sexo=f.datos||{};AD.obsS=f.obs||''}else if(f.seccion==='fam'){FAM.p=famParse((f.datos||{}).p);FAM.obs=f.obs||''}else if(f.seccion==='clap'){CL.v=f.datos||{};CL.obs=f.obs||''}else{AD.psico=f.datos||{};AD.obsP=f.obs||''}});
+  (j.filas||[]).forEach(function(f){if(f.seccion==='sexo'){AD.sexo=f.datos||{};AD.obsS=f.obs||''}else if(f.seccion==='fam'){FAM.p=famParse((f.datos||{}).p);famExtra(f.datos);FAM.obs=f.obs||''}else if(f.seccion==='clap'){CL.v=f.datos||{};CL.obs=f.obs||''}else{AD.psico=f.datos||{};AD.obsP=f.obs||''}});
   drawAdol();if($('fam-body'))drawFam();if($('cl-body'))drawCl();alerts();summary(true);
  }).catch(function(){});
 }
-function clearAdol(){AD.psico={};AD.sexo={};AD.obsP='';AD.obsS='';AD.loadedFor='';FAM.p=[];FAM.obs='';CL.v={};CL.obs='';if($('ad-body'))drawAdol();if($('fam-body'))drawFam();if($('cl-body'))drawCl();alerts();summary(true)}
+function clearAdol(){AD.psico={};AD.sexo={};AD.obsP='';AD.obsS='';AD.loadedFor='';FAM.p=[];FAM.g=[];FAM.e=[];FAM.u={};FAM.obs='';CL.v={};CL.obs='';if($('ad-body'))drawAdol();if($('fam-body'))drawFam();if($('cl-body'))drawCl();alerts();summary(true)}
 function saveAdol(){
  var sx=AD.tab==='sexo',m=$('ad-msg'),cod=adolCode();
  if(!canEdit('adol')){m.textContent=roMsg('adol');return}
@@ -322,15 +325,31 @@ function saveSec(sec,datos,obs,m){
 function initNative(id,b){if(id==='adol')initAdol(b);else if(id==='fam')initFam(b);else if(id==='clap')initCl(b);else if(id==='ctl')initCtl(b);else if(id==='ta')initTa(b);else if(LID[id])initLeg(id,b)}
 
 /* ---------- Familia: familiograma editable ---------- */
-var REL={abp:['Abuelo paterno','M',1],apa:['Abuela paterna','F',1],abm:['Abuelo materno','M',1],ama:['Abuela materna','F',1],pad:['Padre','M',2],mad:['Madre','F',2],tip:['Tío/a paterno/a','',2],tim:['Tío/a materno/a','',2],her:['Hermano/a','',3],par:['Pareja','',3],hij:['Hijo/a','',4]};
+var REL={abp:['Abuelo paterno','M',1],apa:['Abuela paterna','F',1],abm:['Abuelo materno','M',1],ama:['Abuela materna','F',1],pad:['Padre','M',2],mad:['Madre','F',2],tip:['Tío/a paterno/a','',2],tim:['Tío/a materno/a','',2],her:['Hermano/a','',3],par:['Pareja','',3],hij:['Hijo/a','',4],mas:['Mascota','',5]};
 var DIS=['Diabetes','HTA','Cardiopatía / IAM','ACV','Obesidad','Cáncer','Dislipemia','Asma','Epilepsia','Salud mental','Adicciones','Chagas','Tuberculosis','Otra'];
-var FAM={p:[],obs:'',inc:true},FSEL=-1;
+var FAM={p:[],g:[],e:[],u:{},tab:'fam',obs:'',inc:true},FSEL=-1;
+var FF={cv:'c',au:'a',ad:'i',gs:'g'},GT=[['est','Estrecha o muy cercana'],['dis','Distante'],['con','Conflictiva'],['vio','Violenta (física, psicológica, abuso sexual o abandono)'],['pod','Relación de poder'],['rup','Ruptura o corte']],SYS=[['sal','Salud'],['edu','Educación'],['dep','Deporte'],['rec','Recreación'],['cul','Cultura'],['rel','Religión'],['pol','Política'],['soc','Relaciones afectivas y sociales'],['lab','Laboral'],['ext','Familia extensa o de origen']],EQ=['Estresante o conflictiva','Débil','Tenue','Fuerte'],EF=['Recíproco','Hacia la familia','Desde la familia'],UN=[['','Sin dato'],['ca','Casados'],['un','Unión consensual'],['se','Separados'],['di','Divorciados']];
+function cl_(t){return String(t||'').replace(/[;|.,:>\-]/g,'').slice(0,24)}
+function famPack(){
+ return {p:famStr(),
+  f:FAM.p.map(function(x){return Object.keys(FF).filter(function(k){return x[k]}).map(function(k){return FF[k]}).join('')}).join(';'),
+  t:FAM.p.map(function(x){return x.r==='mas'?cl_(x.n):''}).join(';'),
+  u:Object.keys(FAM.u).filter(function(k){return FAM.u[k]}).map(function(k){return k+'.'+FAM.u[k]}).join(';'),
+  g:FAM.g.map(function(q){return [q.a,q.b,q.t,q.d].join(',')}).join(';'),
+  e:FAM.e.map(function(q){return [q.k,q.q,q.f,cl_(q.n)].join(',')}).join(';')}}
+function famExtra(d){
+ d=d||{};var f=String(d.f||'').split(';'),t=String(d.t||'').split(';');
+ FAM.p.forEach(function(x,i){var fl=f[i]||'';Object.keys(FF).forEach(function(k){x[k]=fl.indexOf(FF[k])>-1});if(x.r==='mas')x.n=t[i]||''});
+ FAM.u={};String(d.u||'').split(';').forEach(function(z){var a=z.split('.');if(a[0]&&a[1])FAM.u[a[0]]=a[1]});
+ FAM.g=String(d.g||'').split(';').map(function(z){var a=z.split(',');return a.length>=4?{a:a[0]==='m'?'m':+a[0],b:a[1]==='m'?'m':+a[1],t:a[2],d:+a[3]||0}:null}).filter(function(q){return q&&GT.some(function(t){return t[0]===q.t})});
+ FAM.e=String(d.e||'').split(';').map(function(z){var a=z.split(',');return a.length>=3?{k:a[0],q:+a[1],f:+a[2],n:a[3]||''}:null}).filter(Boolean)}
+function famHas(){return FAM.p.length||FAM.g.length||FAM.e.length}
 function famParse(t){if(!t)return [];return String(t).split(';').map(function(x,i){var a=x.split('|');return REL[a[0]]?{id:i+1,r:a[0],s:a[1]||'',a:a[2]||'',d:a[3]==='1',e:(a[4]?a[4].split('.').filter(String).map(Number):[])}:null}).filter(Boolean)}
 function famStr(){return FAM.p.map(function(x){return [x.r,x.s,x.a,x.d?1:0,x.e.join('.')].join('|')}).join(';')}
 function famSex(x){return REL[x.r][1]||x.s||''}
 function famName(x){var n=REL[x.r][0];if(x.r==='her'||x.r==='tip'||x.r==='tim'||x.r==='hij'){var s=famSex(x);n=x.r==='her'?(s==='M'?'Hermano':s==='F'?'Hermana':'Hermano/a'):x.r==='hij'?(s==='M'?'Hijo':s==='F'?'Hija':'Hijo/a'):x.r==='tip'?(s==='M'?'Tío paterno':s==='F'?'Tía paterna':'Tío/a paterno/a'):(s==='M'?'Tío materno':s==='F'?'Tía materna':'Tío/a materno/a')}return n}
 function famLayout(){
- var g=function(r){return FAM.p.filter(function(x){return x.r===r})},D=110,Y=[46,170,294,418],N=[],L=[];
+ var g=function(r){return FAM.p.filter(function(x){return x.r===r})},D=110,Y=[46,170,294,418],N=[],L=[],M=[];
  var me={me:1,x:0,y:Y[2],s:P.sex==='M'?'M':P.sex==='F'?'F':'',lbl:'Paciente',sub:ageTxt()==='Sin paciente cargado'?'':ageTxt()};
  var her=g('her'),par=g('par')[0],hij=g('hij');
  var xs=[];her.forEach(function(x,i){x.x=-D*(her.length-i);x.y=Y[2]});me.x=0;if(par){par.x=D;par.y=Y[2]}
@@ -346,33 +365,75 @@ function famLayout(){
  var place=function(arr,c){if(!arr.length||c===null)return;if(arr.length===1){arr[0].x=c}else{arr[0].x=c-62;arr[1].x=c+62}arr.forEach(function(x){x.y=Y[0]})};
  place(gp,cp);place(gm,cm);
  var hc=par?D/2:0;hij.forEach(function(x,i){x.x=hc+(i-(hij.length-1)/2)*D;x.y=Y[3]});
+ var mas=g('mas');mas.forEach(function(x,i){x.x=hij.length?hij[hij.length-1].x+D*(i+1):hc+(i-(mas.length-1)/2)*D;x.y=Y[3]});
  var all=[me].concat(FAM.p.filter(function(x){return x.x!==undefined}));
- var link=function(par2,kids,yP,yC){kids=kids.filter(Boolean);par2=par2.filter(Boolean);if(!par2.length||!kids.length)return;
+ var link=function(par2,kids,yP,yC,dash){kids=kids.filter(Boolean);par2=par2.filter(Boolean);if(!par2.length||!kids.length)return;
   var cx=par2.reduce(function(a,b){return a+b.x},0)/par2.length,y0=par2.length>1?yP:yP+19,yb=yC-48;
-  L.push([cx,y0,cx,yb]);var xa=Math.min.apply(null,kids.map(function(k){return k.x}).concat([cx])),xb=Math.max.apply(null,kids.map(function(k){return k.x}).concat([cx]));
-  if(xa<xb)L.push([xa,yb,xb,yb]);kids.forEach(function(k){L.push([k.x,yb,k.x,yC-19])})};
- var cpl=function(a,b,y){if(a&&b)L.push([Math.min(a.x,b.x)+19,y,Math.max(a.x,b.x)-19,y])};
- cpl(gp[0],gp[1],Y[0]);cpl(gm[0],gm[1],Y[0]);cpl(pad,mad,Y[1]);cpl(me,par,Y[2]);
+  L.push([cx,y0,cx,yb,dash?'d':'']);var xa=Math.min.apply(null,kids.map(function(k){return k.x}).concat([cx])),xb=Math.max.apply(null,kids.map(function(k){return k.x}).concat([cx]));
+  if(xa<xb)L.push([xa,yb,xb,yb,dash?'d':'']);kids.forEach(function(k){L.push([k.x,yb,k.x,yC-19,(dash||k.ad)?'d':''])})};
+ var cpl=function(a,b,y,u){if(a&&b){var xa=Math.min(a.x,b.x)+19,xb=Math.max(a.x,b.x)-19;L.push([xa,y,xb,y,u==='un'?'d':'']);if(u==='se'||u==='di')M.push([(xa+xb)/2,y,u==='di'?2:1])}};
+ cpl(gp[0],gp[1],Y[0],FAM.u.gpa);cpl(gm[0],gm[1],Y[0],FAM.u.gma);cpl(pad,mad,Y[1],FAM.u.pad);cpl(me,par,Y[2],FAM.u.par);
  link(gp,tp.concat(pad?[pad]:[]),Y[0],Y[1]);link(gm,(mad?[mad]:[]).concat(tm),Y[0],Y[1]);
- link([pad,mad],her.concat([me]),Y[1],Y[2]);link([me,par],hij,Y[2],Y[3]);
- return {all:all,L:L};
+ link([pad,mad],her.concat([me]),Y[1],Y[2]);link([me,par],hij,Y[2],Y[3]);link([me,par],mas,Y[2],Y[3],true);
+ return {all:all,L:L,M:M,me:me,pad:pad,mad:mad,par:par,gp:gp,gm:gm};
 }
-function famSvg(forExport){
+function arrowHead(px,py,tx,ty,col){var a=Math.atan2(py-ty,px-tx);return '<polygon points="'+px.toFixed(1)+','+py.toFixed(1)+' '+(px-11*Math.cos(a-.4)).toFixed(1)+','+(py-11*Math.sin(a-.4)).toFixed(1)+' '+(px-11*Math.cos(a+.4)).toFixed(1)+','+(py-11*Math.sin(a+.4)).toFixed(1)+'" fill="'+col+'"/>'}
+function zig(pts,amp){return pts.map(function(p,i){return p.join(',')}).join(' ')}
+function famRel(lay){
+ var node=function(k){return k==='m'?lay.me:(FAM.p[k]&&FAM.p[k].x!==undefined?FAM.p[k]:null)},h='';
+ FAM.g.forEach(function(q){
+  var A=node(q.a),B=node(q.b);if(!A||!B||A===B)return;
+  var dx=B.x-A.x,dy=B.y-A.y,len=Math.sqrt(dx*dx+dy*dy)||1,ux=dx/len,uy=dy/len;
+  var sx=A.x+ux*24,sy=A.y+uy*24,ex=B.x-ux*24,ey=B.y-uy*24;
+  var off=Math.abs(dy)<4?-50:-24,cx=(sx+ex)/2-uy*off,cy=(sy+ey)/2+ux*off;
+  var col=q.t==='est'?'#0d7a85':q.t==='dis'?'#566b7d':q.t==='pod'?'#7a4fb0':'#c23a55';
+  var at=function(t){var u=1-t;return [u*u*sx+2*u*t*cx+t*t*ex,u*u*sy+2*u*t*cy+t*t*ey]};
+  var tg=function(t){var u=1-t,x=2*u*(cx-sx)+2*t*(ex-cx),y=2*u*(cy-sy)+2*t*(ey-cy),l=Math.sqrt(x*x+y*y)||1;return [x/l,y/l]};
+  var d='M'+sx.toFixed(1)+' '+sy.toFixed(1)+' Q'+cx.toFixed(1)+' '+cy.toFixed(1)+' '+ex.toFixed(1)+' '+ey.toFixed(1);
+  if(q.t==='con'||q.t==='vio'){
+   var pts=[];for(var i=0;i<=28;i++){var t=i/28,p=at(t),n=tg(t),z=(i%2?1:-1)*(i>0&&i<28?5:0);pts.push((p[0]-n[1]*z).toFixed(1)+','+(p[1]+n[0]*z).toFixed(1))}
+   h+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+col+'" stroke-width="'+(q.t==='vio'?2.6:1.8)+'"/>';
+  }else if(q.t==='est'){h+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="5"/><path d="'+d+'" fill="none" stroke="#fff" stroke-width="1.6"/>'}
+  else h+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2"'+(q.t==='dis'?' stroke-dasharray="2 5"':'')+'/>';
+  if(q.t==='vio'||q.t==='pod'){var e1=at(.92),s1=at(.08);if(q.d!==2)h+=arrowHead(ex,ey,e1[0],e1[1],col);if(q.d!==1)h+=arrowHead(sx,sy,s1[0],s1[1],col)}
+  if(q.t==='rup'){var m=at(.5);h+='<line x1="'+(m[0]-7)+'" y1="'+(m[1]-8)+'" x2="'+(m[0]-1)+'" y2="'+(m[1]+8)+'" stroke="'+col+'" stroke-width="2.4"/><line x1="'+(m[0]+1)+'" y1="'+(m[1]-8)+'" x2="'+(m[0]+7)+'" y2="'+(m[1]+8)+'" stroke="'+col+'" stroke-width="2.4"/>'}
+ });
+ return h}
+function ecoT(k,n){if(k==='otro')return n||'Otro';var r=SYS.filter(function(z){return z[0]===k})[0];return r?r[1]:k}
+function ecoSvg(){
+ var W=640,H=470,cx=W/2,cy=H/2,it=FAM.e,n=it.length;
+ var o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Ecomapa" style="max-width:100%;height:auto;font-family:Arial,sans-serif"><rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+ it.forEach(function(q,i){
+  var a=-Math.PI/2+i*2*Math.PI/n,px=cx+250*Math.cos(a),py=cy+170*Math.sin(a),dx=px-cx,dy=py-cy,l=Math.sqrt(dx*dx+dy*dy)||1,ux=dx/l,uy=dy/l;
+  var sx=cx+ux*78,sy=cy+uy*58,ex=px-ux*38,ey=py-uy*38,col=q.q===0?'#c23a55':'#0d7a85';
+  if(q.q===0){var pts=[];for(var k=0;k<=22;k++){var t=k/22,z=(k%2?1:-1)*(k>0&&k<22?5:0);pts.push((sx+(ex-sx)*t-uy*z).toFixed(1)+','+(sy+(ey-sy)*t+ux*z).toFixed(1))}o+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+col+'" stroke-width="2"/>'}
+  else o+='<line x1="'+sx.toFixed(1)+'" y1="'+sy.toFixed(1)+'" x2="'+ex.toFixed(1)+'" y2="'+ey.toFixed(1)+'" stroke="'+col+'" stroke-width="'+(q.q===3?5:q.q===2?2.4:1.6)+'"'+(q.q===1?' stroke-dasharray="4 5"':'')+'/>';
+  if(q.f!==2)o+=arrowHead(sx,sy,ex,ey,col);if(q.f!==1)o+=arrowHead(ex,ey,sx,sy,col);
+  var lb=ecoT(q.k,q.n),w=lb.split(' '),l1=lb,l2='';if(lb.length>13&&w.length>1){var m=Math.ceil(w.length/2);l1=w.slice(0,m).join(' ');l2=w.slice(m).join(' ')}
+  o+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="38" fill="#f3f7fa" stroke="#12263f" stroke-width="2"/><text x="'+px.toFixed(1)+'" y="'+(py+(l2?-2:4)).toFixed(1)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="#12263f">'+esc(l1)+'</text>'+(l2?'<text x="'+px.toFixed(1)+'" y="'+(py+11).toFixed(1)+'" text-anchor="middle" font-size="10.5" font-weight="700" fill="#12263f">'+esc(l2)+'</text>':'');
+ });
+ o+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="78" ry="58" fill="#fde9ee" stroke="#12263f" stroke-width="2.6"/><text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" font-size="13" font-weight="800" fill="#12263f">Paciente</text><text x="'+cx+'" y="'+(cy+15)+'" text-anchor="middle" font-size="12" fill="#12263f">y su familia</text>';
+ return o+'</svg>'}
+function famSvg(forExport,gen){
  var lay=famLayout(),xs=lay.all.map(function(n){return n.x}),x0=Math.min.apply(null,xs)-70,x1=Math.max.apply(null,xs)+70,w=Math.max(x1-x0,360),ys=lay.all.map(function(n){return n.y}),y1=Math.max.apply(null,ys)+70;
  if(w>x1-x0){var d=(w-(x1-x0))/2;x0-=d}
  var o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+x0+' 0 '+w+' '+y1+'" width="'+w+'" height="'+y1+'" role="img" aria-label="Familiograma" style="max-width:100%;height:auto;font-family:Arial,sans-serif"><rect x="'+x0+'" y="0" width="'+w+'" height="'+y1+'" fill="#fff"/>';
- lay.L.forEach(function(l){o+='<line x1="'+l[0]+'" y1="'+l[1]+'" x2="'+l[2]+'" y2="'+l[3]+'" stroke="#4b6079" stroke-width="2"/>'});
+ var cvn=lay.all.filter(function(n){return n.cv});if(cvn.length){var pp=cvn.concat([lay.me]),a0=Math.min.apply(null,pp.map(function(n){return n.x}))-34,a1=Math.max.apply(null,pp.map(function(n){return n.x}))+34,b0=Math.min.apply(null,pp.map(function(n){return n.y}))-34,b1=Math.max.apply(null,pp.map(function(n){return n.y}))+60;o+='<rect x="'+a0+'" y="'+b0+'" width="'+(a1-a0)+'" height="'+(b1-b0)+'" rx="16" fill="none" stroke="#0d7a85" stroke-width="1.8" stroke-dasharray="7 5"/>'}
+ lay.L.forEach(function(l){o+='<line x1="'+l[0]+'" y1="'+l[1]+'" x2="'+l[2]+'" y2="'+l[3]+'" stroke="#4b6079" stroke-width="2"'+(l[4]==='d'?' stroke-dasharray="5 4"':'')+'/>'});
+ lay.M.forEach(function(m){for(var i=0;i<m[2];i++){var dx=m[2]===2?(i?5:-5):0;o+='<line x1="'+(m[0]+dx-6)+'" y1="'+(m[1]+10)+'" x2="'+(m[0]+dx+6)+'" y2="'+(m[1]-10)+'" stroke="#12263f" stroke-width="2.2"/>'}});
  lay.all.forEach(function(n,i){
-  var s=n.me?n.s:famSex(n),dis=!n.me&&n.e&&n.e.length,fill=dis?'#fde4ea':'#fff',st=dis?'#c23a55':'#12263f',sh;
-  if(s==='M')sh='<rect x="'+(n.x-18)+'" y="'+(n.y-18)+'" width="36" height="36" fill="'+fill+'" stroke="'+st+'" stroke-width="2.4"/>';
-  else if(s==='F')sh='<circle cx="'+n.x+'" cy="'+n.y+'" r="18" fill="'+fill+'" stroke="'+st+'" stroke-width="2.4"/>';
-  else sh='<polygon points="'+n.x+','+(n.y-21)+' '+(n.x+21)+','+n.y+' '+n.x+','+(n.y+21)+' '+(n.x-21)+','+n.y+'" fill="'+fill+'" stroke="'+st+'" stroke-width="2.4"/>';
+  var s=n.me?n.s:famSex(n),dis=!n.me&&n.e&&n.e.length,fill=dis?'#fde4ea':'#fff',st=dis?'#c23a55':'#12263f',sh,da=n.au?' stroke-dasharray="4 3"':'';
+  if(s==='M')sh='<rect x="'+(n.x-18)+'" y="'+(n.y-18)+'" width="36" height="36" fill="'+fill+'" stroke="'+st+'" stroke-width="2.4"'+da+'/>';
+  else if(s==='F')sh='<circle cx="'+n.x+'" cy="'+n.y+'" r="18" fill="'+fill+'" stroke="'+st+'" stroke-width="2.4"'+da+'/>';
+  else sh='<polygon points="'+n.x+','+(n.y-21)+' '+(n.x+21)+','+n.y+' '+n.x+','+(n.y+21)+' '+(n.x-21)+','+n.y+'" fill="'+fill+'" stroke="'+st+'" stroke-width="2.4"'+da+'/>';
+  if(n.gs&&s==='F')sh+='<polygon points="'+n.x+','+(n.y-8)+' '+(n.x+8)+','+(n.y+7)+' '+(n.x-8)+','+(n.y+7)+'" fill="none" stroke="#12263f" stroke-width="2"/>';
   if(n.me)sh+=(s==='F'?'<circle cx="'+n.x+'" cy="'+n.y+'" r="23" fill="none" stroke="#c23a55" stroke-width="2"/>':'<rect x="'+(n.x-23)+'" y="'+(n.y-23)+'" width="46" height="46" fill="none" stroke="#c23a55" stroke-width="2"/>');
   if(n.d)sh+='<line x1="'+(n.x-24)+'" y1="'+(n.y+24)+'" x2="'+(n.x+24)+'" y2="'+(n.y-24)+'" stroke="#12263f" stroke-width="2.4"/>';
-  var nm=n.me?'Paciente':famName(n),ag=n.me?'':(n.a?n.a+' a':''),ds=n.me?'':(n.e||[]).slice(0,3).map(function(k){return DIS[k]}).join(', ');
+  var nm=n.me?'Paciente':(n.r==='mas'&&n.n?n.n:famName(n)),ag=n.me?'':(n.a?n.a+' a':''),ds=n.me?'':(n.e||[]).slice(0,3).map(function(k){return DIS[k]}).join(', ');
   var click=forExport||n.me?'':' data-fi="'+FAM.p.indexOf(n)+'" style="cursor:pointer"';
   o+='<g'+click+'>'+sh+'<text x="'+n.x+'" y="'+(n.y+(n.me?42:36))+'" text-anchor="middle" font-size="11" font-weight="700" fill="#12263f">'+esc(nm)+(ag?' · '+esc(ag):'')+(n.d?' (†)':'')+'</text>'+(ds?'<text x="'+n.x+'" y="'+(n.y+49)+'" text-anchor="middle" font-size="10" fill="#c23a55">'+esc(ds)+'</text>':'')+(n.me&&n.sub?'<text x="'+n.x+'" y="'+(n.y+55)+'" text-anchor="middle" font-size="10" fill="#4b6079">'+esc(n.sub)+'</text>':'')+'</g>';
  });
+ if(gen)o+=famRel(lay);
  return o+'</svg>';
 }
 function initFam(b){
@@ -380,41 +441,84 @@ function initFam(b){
  drawFam();
 }
 function famRow(x,i){
- var fx=REL[x.r][1]==='',nm=famName(x);
+ var fx=REL[x.r][1]==='',nm=famName(x),mas=x.r==='mas',fem=famSex(x)==='F',chk=function(k,l){return '<label style="font-size:.82rem;display:flex;gap:4px;align-items:center"><input type="checkbox" data-f="'+k+'"'+(x[k]?' checked':'')+'>'+l+'</label>'};
  return '<div class="it" data-row="'+i+'" style="display:grid;grid-template-columns:minmax(120px,1.2fr) 90px 70px auto auto;gap:8px;align-items:center"><b style="font-size:.86rem">'+esc(REL[x.r][0])+'</b>'+
-  (fx?'<select data-f="s" aria-label="Sexo de '+esc(nm)+'"><option value="">Sexo</option><option value="M"'+(x.s==='M'?' selected':'')+'>Varón</option><option value="F"'+(x.s==='F'?' selected':'')+'>Mujer</option></select>':'<span class="msg">'+(REL[x.r][1]==='M'?'Varón':'Mujer')+'</span>')+
+  (mas?'<span class="msg">—</span>':fx?'<select data-f="s" aria-label="Sexo de '+esc(nm)+'"><option value="">Sexo</option><option value="M"'+(x.s==='M'?' selected':'')+'>Varón</option><option value="F"'+(x.s==='F'?' selected':'')+'>Mujer</option></select>':'<span class="msg">'+(REL[x.r][1]==='M'?'Varón':'Mujer')+'</span>')+
   '<input type="number" min="0" max="110" data-f="a" value="'+esc(x.a)+'" placeholder="Edad" aria-label="Edad de '+esc(nm)+'"><label class="row" style="gap:4px;font-weight:600;font-size:.82rem"><input type="checkbox" data-f="d"'+(x.d?' checked':'')+'> Falleció</label><button type="button" class="btn small" data-del="'+i+'" aria-label="Quitar '+esc(nm)+'">Quitar</button>'+
-  '<details style="grid-column:1/-1"><summary style="cursor:pointer;font-size:.84rem;font-weight:700">Enfermedades <span class="msg" data-cnt>'+(x.e.length?'('+x.e.length+')':'(ninguna)')+'</span></summary><div style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0 2px">'+DIS.map(function(d,k){return '<label style="font-size:.82rem;display:flex;gap:4px;align-items:center"><input type="checkbox" data-dis="'+k+'"'+(x.e.indexOf(k)>-1?' checked':'')+'>'+esc(d)+'</label>'}).join('')+'</div></details></div>';
+  (mas?'':'<details style="grid-column:1/-1"><summary style="cursor:pointer;font-size:.84rem;font-weight:700">Enfermedades <span class="msg" data-cnt>'+(x.e.length?'('+x.e.length+')':'(ninguna)')+'</span></summary><div style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0 2px">'+DIS.map(function(d,k){return '<label style="font-size:.82rem;display:flex;gap:4px;align-items:center"><input type="checkbox" data-dis="'+k+'"'+(x.e.indexOf(k)>-1?' checked':'')+'>'+esc(d)+'</label>'}).join('')+'</div></details>')+
+  '<details style="grid-column:1/-1"'+(mas?' open':'')+'><summary style="cursor:pointer;font-size:.84rem;font-weight:700">Más datos del diagrama</summary><div style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 0 2px;align-items:center">'+(mas?'<label style="font-size:.82rem;display:flex;gap:6px;align-items:center">Nombre y especie<input type="text" data-f="n" maxlength="24" value="'+esc(x.n||'')+'" placeholder="Praga gata"></label>':'')+chk('cv','Vive con el paciente')+chk('au','Ausente')+((x.r==='hij'||x.r==='her')?chk('ad','Adoptivo/a'):'')+((fem&&!mas)?chk('gs','Embarazada'):'')+'</div></details></div>';
 }
+function famRemap(i){FAM.g=FAM.g.filter(function(q){return q.a!==i&&q.b!==i}).map(function(q){var f=function(v){return v==='m'?v:(v>i?v-1:v)};return {a:f(q.a),b:f(q.b),t:q.t,d:q.d}})}
+function famWho(v){return v==='m'?'Paciente':(FAM.p[v]?famName(FAM.p[v]):'')}
+function famCouples(){
+ var h=function(r){return FAM.p.some(function(x){return x.r===r})},c=[];
+ if(h('pad')&&h('mad'))c.push(['pad','Padres']);
+ if(h('par'))c.push(['par','Paciente y pareja']);
+ if(h('abp')&&h('apa'))c.push(['gpa','Abuelos paternos']);
+ if(h('abm')&&h('ama'))c.push(['gma','Abuelos maternos']);
+ return c}
 function drawFam(){
  var body=$('fam-body');if(!body)return;
+ var tab=FAM.tab||'fam';
  var opts=Object.keys(REL).map(function(k){return '<option value="'+k+'">'+esc(REL[k][0])+'</option>'}).join('');
- body.innerHTML='<div style="padding:12px 14px 0"><div id="fam-svg" style="overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px"></div><p class="msg" style="margin:6px 0 0">Toque un familiar del diagrama para ir a su fila. † = falleció. Rojo = con enfermedad referida. Doble contorno = paciente.</p></div>'+
-  '<div class="row" style="padding:10px 14px;gap:8px;align-items:end"><div class="it" style="flex:1;min-width:200px"><label for="fam-add">Agregar familiar</label><select id="fam-add">'+opts+'</select></div><button class="btn primary" id="fam-addb" type="button">Agregar</button><button class="btn" id="fam-img" type="button">Descargar imagen</button></div>'+
-  '<div id="fam-list" style="padding:0 14px;display:grid;gap:8px">'+FAM.p.map(famRow).join('')+(FAM.p.length?'':'<p class="msg">Todavía no hay familiares cargados.</p>')+'</div>'+
+ var tabs='<div class="row" style="padding:12px 14px 0;gap:6px;flex-wrap:wrap" role="group" aria-label="Tipo de diagrama">'+[['fam','Familiograma'],['gen','Genograma (vínculos)'],['eco','Ecomapa']].map(function(t){return '<button type="button" class="btn small'+(tab===t[0]?' primary':'')+'" data-ft="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
+ var un=famCouples().map(function(c){return '<label class="row" style="gap:6px;font-size:.84rem;font-weight:600">'+esc(c[1])+'<select data-un="'+c[0]+'" aria-label="Unión de '+esc(c[1])+'">'+UN.map(function(u){return '<option value="'+u[0]+'"'+((FAM.u[c[0]]||'')===u[0]?' selected':'')+'>'+u[1]+'</option>'}).join('')+'</select></label>'}).join('');
+ var pf='<div id="fam-p-fam"'+(tab==='fam'?'':' hidden')+'>'+
+  '<div style="padding:12px 14px 0"><div id="fam-svg" style="overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px"></div><p class="msg" style="margin:6px 0 0">Toque un familiar del diagrama para ir a su fila. † = falleció. Rojo = con enfermedad referida. Doble contorno = paciente. Línea punteada alrededor = conviven. Contorno discontinuo = ausente. Rombo = mascota. Triángulo = embarazo. Una barra en la unión = separados; dos barras = divorciados; unión punteada = unión consensual.</p></div>'+
+  '<div class="row" style="padding:10px 14px;gap:8px;align-items:end"><div class="it" style="flex:1;min-width:200px"><label for="fam-add">Agregar familiar o mascota</label><select id="fam-add">'+opts+'</select></div><button class="btn primary" id="fam-addb" type="button">Agregar</button><button class="btn" id="fam-img" type="button">Descargar imagen</button></div>'+
+  (un?'<div class="row" style="padding:0 14px 8px;gap:14px;flex-wrap:wrap"><b style="font-size:.84rem">Uniones:</b>'+un+'</div>':'')+
+  '<div id="fam-list" style="padding:0 14px;display:grid;gap:8px">'+FAM.p.map(famRow).join('')+(FAM.p.length?'':'<p class="msg">Todavía no hay familiares cargados.</p>')+'</div></div>';
+ var who=function(sel){return '<option value="m"'+(sel==='m'?' selected':'')+'>Paciente</option>'+FAM.p.map(function(x,i){return x.r==='mas'?'':'<option value="'+i+'">'+esc(famName(x))+'</option>'}).join('')};
+ var pg='<div id="fam-p-gen"'+(tab==='gen'?'':' hidden')+'>'+
+  '<div style="padding:12px 14px 0"><div id="gen-svg" style="overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px"></div><p class="msg" style="margin:6px 0 0">Marque solo los vínculos que no son «normales»: si la relación es normal no se dibuja nada. Primero arme el familiograma y después agregue los vínculos.</p></div>'+
+  '<div class="row" style="padding:10px 14px;gap:8px;align-items:end;flex-wrap:wrap"><div class="it"><label for="gen-a">De</label><select id="gen-a">'+who('m')+'</select></div><div class="it"><label for="gen-b">Con</label><select id="gen-b">'+who('')+'</select></div><div class="it"><label for="gen-t">Vínculo</label><select id="gen-t">'+GT.map(function(t){return '<option value="'+t[0]+'">'+esc(t[1])+'</option>'}).join('')+'</select></div><div class="it" id="gen-dw" hidden><label for="gen-d">Sentido</label><select id="gen-d"><option value="0">Recíproco (ambos sentidos)</option><option value="1">De «De» hacia «Con»</option><option value="2">De «Con» hacia «De»</option></select></div><button class="btn primary" id="gen-add" type="button">Agregar vínculo</button><button class="btn" id="gen-img" type="button">Descargar imagen</button></div>'+
+  '<div id="gen-list" style="padding:0 14px;display:grid;gap:6px">'+FAM.g.map(function(q,i){return '<div class="it row" style="gap:8px;align-items:center;justify-content:space-between"><span style="font-size:.88rem"><b>'+esc(famWho(q.a))+'</b> ↔ <b>'+esc(famWho(q.b))+'</b> · '+esc(GT.filter(function(t){return t[0]===q.t})[0][1])+((q.t==='vio'||q.t==='pod')?(q.d===0?' (recíproco)':q.d===1?' ('+esc(famWho(q.a))+' → '+esc(famWho(q.b))+')':' ('+esc(famWho(q.b))+' → '+esc(famWho(q.a))+')'):'')+'</span><button type="button" class="btn small" data-gdel="'+i+'">Quitar</button></div>'}).join('')+(FAM.g.length?'':'<p class="msg">Todavía no hay vínculos marcados.</p>')+'</div></div>';
+ var rows=SYS.map(function(z){var q=FAM.e.filter(function(e){return e.k===z[0]})[0];return ecoRow(z[0],z[1],q)}).join('')+FAM.e.filter(function(e){return e.k==='otro'}).map(function(e){return ecoRow('otro',e.n||'Otro',e)}).join('');
+ var pe='<div id="fam-p-eco"'+(tab==='eco'?'':' hidden')+'>'+
+  '<div style="padding:12px 14px 0"><div id="eco-svg" style="overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px"></div><p class="msg" style="margin:6px 0 0">Elija con qué sistemas se relaciona la familia y cómo es esa relación. Línea gruesa = fuerte, fina = tenue, punteada = débil, en zigzag rojo = estresante o conflictiva. Las flechas indican hacia dónde va el apoyo o la energía.</p></div>'+
+  '<div id="eco-list" style="padding:10px 14px 0;display:grid;gap:6px">'+rows+'</div>'+
+  '<div class="row" style="padding:8px 14px;gap:8px;align-items:end"><div class="it" style="flex:1;min-width:200px"><label for="eco-o">Otro sistema (por ejemplo: comedor, club, vecinos)</label><input id="eco-o" maxlength="24"></div><button class="btn" id="eco-oadd" type="button">Agregar</button><button class="btn" id="eco-img" type="button">Descargar imagen</button></div></div>';
+ body.innerHTML=tabs+pf+pg+pe+
   '<div class="form" style="padding-top:12px"><div class="it" style="grid-column:1/-1"><label for="fam-obs">Convivientes, red de apoyo y observaciones</label><textarea id="fam-obs" rows="2" maxlength="600">'+esc(FAM.obs)+'</textarea></div></div>'+
   '<div class="row" style="padding:0 14px 14px"><label class="row" style="gap:6px"><input type="checkbox" id="fam-inc"'+(FAM.inc?' checked':'')+'> Incluir antecedentes familiares en el resumen para Acuario</label><span style="flex:1"></span><button class="btn primary" id="fam-save" type="button">Guardar en la planilla</button></div><p class="msg" id="fam-msg" style="padding:0 14px 12px"></p>';
  famRedraw();
- $('fam-addb').addEventListener('click',function(){var r=$('fam-add').value;if(FAM.p.length>=24){$('fam-msg').textContent='Máximo 24 familiares.';return}FAM.p.push({id:Date.now(),r:r,s:REL[r][1],a:'',d:false,e:[]});drawFam();summary(true);var rows=$('fam-list').children;if(rows.length)rows[rows.length-1].scrollIntoView({block:'nearest'})});
+ body.querySelectorAll('[data-ft]').forEach(function(b){b.addEventListener('click',function(){FAM.tab=b.getAttribute('data-ft');drawFam()})});
+ body.querySelectorAll('[data-un]').forEach(function(sl){sl.addEventListener('change',function(){FAM.u[sl.getAttribute('data-un')]=sl.value;famRedraw();summary(true)})});
+ $('fam-addb').addEventListener('click',function(){var r=$('fam-add').value;if(FAM.p.length>=24){$('fam-msg').textContent='Máximo 24 familiares.';return}FAM.p.push({id:Date.now(),r:r,s:REL[r][1],a:'',d:false,e:[],n:''});drawFam();summary(true);var rows2=$('fam-list').children;if(rows2.length)rows2[rows2.length-1].scrollIntoView({block:'nearest'})});
  $('fam-list').addEventListener('input',famEv);$('fam-list').addEventListener('change',famEv);
- $('fam-list').addEventListener('click',function(e){var d=e.target.closest&&e.target.closest('[data-del]');if(d){FAM.p.splice(+d.getAttribute('data-del'),1);drawFam();summary(true)}});
+ $('fam-list').addEventListener('click',function(e){var d=e.target.closest&&e.target.closest('[data-del]');if(d){var ix=+d.getAttribute('data-del');famRemap(ix);FAM.p.splice(ix,1);drawFam();summary(true)}});
  $('fam-svg').addEventListener('click',function(e){var g=e.target.closest&&e.target.closest('[data-fi]');if(!g)return;var row=$('fam-list').querySelector('[data-row="'+g.getAttribute('data-fi')+'"]');if(row){row.scrollIntoView({block:'center'});var dt=row.querySelector('details');if(dt)dt.open=true;row.style.outline='2px solid var(--bord)';setTimeout(function(){row.style.outline=''},1400)}});
+ var gt=$('gen-t');gt.addEventListener('change',function(){$('gen-dw').hidden=!(gt.value==='vio'||gt.value==='pod')});
+ $('gen-add').addEventListener('click',function(){var a=$('gen-a').value,b=$('gen-b').value;if(a===b){$('fam-msg').textContent='Elija dos personas distintas.';return}if(FAM.g.length>=30){$('fam-msg').textContent='Máximo 30 vínculos.';return}
+  FAM.g.push({a:a==='m'?'m':+a,b:b==='m'?'m':+b,t:gt.value,d:(gt.value==='vio'||gt.value==='pod')?+$('gen-d').value:0});drawFam();summary(true)});
+ $('gen-list').addEventListener('click',function(e){var d=e.target.closest&&e.target.closest('[data-gdel]');if(d){FAM.g.splice(+d.getAttribute('data-gdel'),1);drawFam()}});
+ $('eco-list').addEventListener('change',function(e){var t=e.target,k=t.getAttribute('data-ek'),r=t.closest('[data-er]');if(!r)return;var key=r.getAttribute('data-er'),ix=+r.getAttribute('data-ei');
+  if(k!==null){if(t.checked){if(FAM.e.length>=12){t.checked=false;$('fam-msg').textContent='Máximo 12 sistemas.';return}FAM.e.push({k:key,q:2,f:0,n:''})}else{FAM.e=FAM.e.filter(function(q){return q.k!==key})}drawFam();return}
+  var q=FAM.e[ix];if(!q)return;if(t.hasAttribute('data-eq'))q.q=+t.value;if(t.hasAttribute('data-ef'))q.f=+t.value;famRedraw()});
+ $('eco-list').addEventListener('click',function(e){var d=e.target.closest&&e.target.closest('[data-edel]');if(d){FAM.e.splice(+d.getAttribute('data-edel'),1);drawFam()}});
+ $('eco-oadd').addEventListener('click',function(){var n=cl_($('eco-o').value);if(!n)return;if(FAM.e.length>=12){$('fam-msg').textContent='Máximo 12 sistemas.';return}FAM.e.push({k:'otro',q:2,f:0,n:n});drawFam()});
  $('fam-obs').addEventListener('input',function(){FAM.obs=this.value;summary(true)});
  $('fam-inc').addEventListener('change',function(){FAM.inc=this.checked;summary(true)});
- $('fam-save').addEventListener('click',function(){saveSec('fam',{p:famStr()},FAM.obs,$('fam-msg'))});
- $('fam-img').addEventListener('click',famDownload);
+ $('fam-save').addEventListener('click',function(){saveSec('fam',famPack(),FAM.obs,$('fam-msg'))});
+ ['fam-img','gen-img','eco-img'].forEach(function(i){if($(i))$(i).addEventListener('click',famDownload)});
+ if(typeof roFam==='function')roFam();
+}
+function ecoRow(key,label,q){
+ var on=!!q,ix=q?FAM.e.indexOf(q):-1;
+ return '<div class="it row" data-er="'+key+'" data-ei="'+ix+'" style="gap:8px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center;min-width:210px;font-weight:600;font-size:.86rem">'+(key==='otro'?'':'<input type="checkbox" data-ek="'+key+'"'+(on?' checked':'')+'>')+esc(label)+'</label>'+
+  (on?'<select data-eq style="width:auto;min-width:190px" aria-label="Calidad del vínculo con '+esc(label)+'">'+EQ.map(function(t,i){return '<option value="'+i+'"'+(q.q===i?' selected':'')+'>'+t+'</option>'}).join('')+'</select><select data-ef style="width:auto;min-width:160px" aria-label="Sentido del flujo con '+esc(label)+'">'+EF.map(function(t,i){return '<option value="'+i+'"'+(q.f===i?' selected':'')+'>'+t+'</option>'}).join('')+'</select>'+(key==='otro'?'<button type="button" class="btn small" data-edel="'+ix+'">Quitar</button>':''):'')+'</div>'
 }
 function famEv(e){
  var row=e.target.closest&&e.target.closest('[data-row]');if(!row)return;var x=FAM.p[+row.getAttribute('data-row')];if(!x)return;
  var f=e.target.getAttribute('data-f'),dk=e.target.getAttribute('data-dis');
- if(f==='s')x.s=e.target.value;else if(f==='a')x.a=e.target.value;else if(f==='d')x.d=e.target.checked;
+ if(f==='s')x.s=e.target.value;else if(f==='a')x.a=e.target.value;else if(f==='d')x.d=e.target.checked;else if(f==='cv'||f==='au'||f==='ad'||f==='gs')x[f]=e.target.checked;else if(f==='n')x.n=cl_(e.target.value);
  else if(dk!==null){var k=+dk,i=x.e.indexOf(k);if(e.target.checked&&i<0)x.e.push(k);if(!e.target.checked&&i>-1)x.e.splice(i,1);x.e.sort(function(a,b){return a-b});var c=row.querySelector('[data-cnt]');if(c)c.textContent=x.e.length?'('+x.e.length+')':'(ninguna)'}
  famRedraw();summary(true);
 }
-function famRedraw(){var b=$('fam-svg');if(b)b.innerHTML=famSvg(false)}
+function famRedraw(){var b=$('fam-svg');if(b)b.innerHTML=famSvg(false);var g=$('gen-svg');if(g)g.innerHTML=famSvg(false,true);var e=$('eco-svg');if(e)e.innerHTML=ecoSvg()}
 function famDownload(){
- var svg=famSvg(true),vb=svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number),w=vb[2]*2,h=vb[3]*2,img=new Image();
- img.onload=function(){var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);c.toBlob(function(bl){var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='familiograma'+(P.cod?'-'+P.cod:'')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},3000)},'image/png')};
+ var tb=FAM.tab,svg=tb==='eco'?ecoSvg():famSvg(true,tb==='gen'),vb=svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number),w=vb[2]*2,h=vb[3]*2,img=new Image();
+ img.onload=function(){var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);c.toBlob(function(bl){var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=(tb==='eco'?'ecomapa':tb==='gen'?'genograma':'familiograma')+(P.cod?'-'+P.cod:'')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},3000)},'image/png')};
  img.onerror=function(){$('fam-msg').textContent='No se pudo generar la imagen en este navegador.'};
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
@@ -582,7 +686,7 @@ function perfBar(){
 }
 var _dA=drawAdol,_dC=drawCl,_dF=drawFam;
 drawFam=function(){_dF();roFam()};
-function roFam(){if(!nutN())return;var b=$('fam-body');if(!b)return;['fam-add','fam-addb'].forEach(function(i){if($(i))$(i).disabled=true});$('fam-list').querySelectorAll('input,select,textarea,button').forEach(function(e){e.disabled=true});if(!b.querySelector('.ro-note')){var n=document.createElement('div');n.className='lock ro-note';n.style.cssText='background:var(--s);border-color:var(--line);margin:10px 14px 0';n.innerHTML='<b>Solo lectura.</b> El familiograma lo carga otro profesional. Aquí puede dejar observaciones y guardarlas.';b.insertBefore(n,b.firstChild)}}
+function roFam(){if(!nutN())return;var b=$('fam-body');if(!b)return;b.querySelectorAll('input,select,textarea,button').forEach(function(e){if(['fam-obs','fam-inc','fam-save','fam-img','gen-img','eco-img'].indexOf(e.id)>-1||e.hasAttribute('data-ft'))return;e.disabled=true});if(!b.querySelector('.ro-note')){var n=document.createElement('div');n.className='lock ro-note';n.style.cssText='background:var(--s);border-color:var(--line);margin:10px 14px 0';n.innerHTML='<b>Solo lectura.</b> Los diagramas los carga otro profesional. Aquí puede dejar observaciones y guardarlas.';b.insertBefore(n,b.firstChild)}}
 drawAdol=function(){_dA();roNative('adol','ad-body')};drawCl=function(){_dC();roNative('clap','cl-body')};
 setInterval(roFrames,1500);
 
@@ -646,7 +750,7 @@ function gateHide(id){
  if(id==='clap')return !Object.keys((CL&&CL.v)||{}).length; /* requerimientos y recuperación ya están dentro de Antropometría; el IODI no guarda datos */
  if(id==='nac'||id==='alim'||id==='cpn'||id==='rsk')return !hasLeg(id);
  if(id==='vac')return !(VACN.cod===legCode()&&VACN.n>0);
- if(id==='fam')return !(FAM.p&&FAM.p.length);
+ if(id==='fam')return !famHas();
  return false}
 function gateTick(){
  if(!nutN())return;vacCheck();
