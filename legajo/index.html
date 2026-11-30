@@ -14,7 +14,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-vis
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pinfo{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .age{font-size:1.15rem;font-weight:800;color:var(--teal)}
-.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:800;background:var(--tealsoft);color:var(--teal)}.chip.warn{background:var(--goldsoft);color:var(--gold);border:1px solid var(--gold)}.chip.off{background:var(--bg);color:var(--ink2);border:1px dashed var(--line)}.chip.ok{background:var(--oksoft);color:var(--ok)}
+.firma-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 10px;border:2px solid #e0b25a;border-radius:12px;background:linear-gradient(135deg,rgba(224,178,90,.28),rgba(224,178,90,.10));font-weight:800;color:var(--gold);box-shadow:0 0 0 3px rgba(224,178,90,.18)}.firma-box input{width:230px;max-width:100%;border:2px solid #e0b25a!important;background:#fffaf0!important;color:#14304f!important;font-weight:700}.firma-box input:focus{outline:3px solid rgba(224,178,90,.55)}.firma-ver{font-weight:800;padding:4px 10px;border-radius:999px;background:var(--goldsoft);color:var(--gold);border:1px solid #e0b25a}.btn.dieta{background:linear-gradient(135deg,#e0b25a,#c98f2b);color:#14243a;border-color:#c98f2b;font-weight:800}.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:800;background:var(--tealsoft);color:var(--teal)}.chip.warn{background:var(--goldsoft);color:var(--gold);border:1px solid var(--gold)}.chip.off{background:var(--bg);color:var(--ink2);border:1px dashed var(--line)}.chip.ok{background:var(--oksoft);color:var(--ok)}
 .msg{font-size:.86rem;color:var(--ink2)}
 .lay{display:grid;grid-template-columns:190px minmax(0,1fr) 340px;gap:14px;margin-top:14px;align-items:start}
 @media(max-width:1250px){.lay{grid-template-columns:170px minmax(0,1fr)}.lay>aside.res{grid-column:1/-1}}
@@ -80,7 +80,8 @@ dialog#big{width:100vw;max-width:100vw;height:100vh;max-height:100vh;border:0;bo
   <button class="btn" id="cb-note" type="button" disabled>Generar nota</button>
   <button class="btn" id="cb-acu" type="button" disabled>Preparar para Acuario</button>
   <button class="btn small" id="cb-view" type="button">Ver transcripción y nota</button>
-  <button class="btn small" id="cb-mic" type="button">Probar micrófono</button></div>
+  <button class="btn small" id="cb-mic" type="button">Probar micrófono</button>
+  <button class="btn dieta" id="dieta-btn" type="button" hidden>🍽 Modelo de dieta</button></div>
  <p class="msg" id="cb-msg" style="margin:8px 0 0">Comience la consulta, termine cuando acabe, genere la nota y prepárela para Acuario: el resumen aparece a la derecha, junto con lo demás del legajo.</p>
 </section>
 <div id="asist-host"></div><div id="pop-bg"></div>
@@ -135,6 +136,7 @@ var W=[
  {id:'lab',t:'Laboratorio',src:function(){return '../laboratorio/'}},
  {id:'vac',t:'Calendario de vacunación',src:function(){return '../vacunas/'}},
  {id:'cv',t:'Registro cardiovascular (ECV y FINDRISC)',src:function(){return '../registro/'+(soloFind()?'#findrisc':'')},note:'Desde los 10 años',g:'epa'},
+ {id:'dieta',t:'Modelo de dieta y plan de alimentación',src:function(){return '../nutricion/#dietas'},only:'nutricion',note:'Solo nutrición'},
  {id:'asist',t:'Consulta asistida',src:function(){return '../consulta/'},top:true},
  {id:'iodi',t:'Desarrollo infantil (IODI)',src:function(){return '../desarrollo/?v=iodi'},note:'De 0 a 5 años',g:'n'}
 ];
@@ -168,6 +170,9 @@ function mkFrame(w,b){
   putX(w.id);try{stripFrame(fr.contentDocument,w.id)}catch(e){}push(fr,w.id);fit(fr);
  });
 }
+var DIETA={ok:false,t:'',k:''},COPIED=false;
+function dietTick(fr,d){try{if(!d.__dh){d.__dh=1;var mk=function(){DIETA.ok=true};['dt-chips-m','dt-chips-p','dt-chips-c'].forEach(function(i){var e=d.getElementById(i);if(e)e.addEventListener('click',mk)});var pr=d.getElementById('dt-print');if(pr)pr.addEventListener('click',mk)}
+ if(DIETA.ok){var ch=[].slice.call(d.querySelectorAll('#dt-chips-m [aria-pressed="true"],#dt-chips-p [aria-pressed="true"]')).map(function(e){return e.textContent.trim()});var h=d.querySelector('#dt-view h1,#dt-view h2,#dt-view .dt-title');DIETA.t=ch.length?ch.join(' + '):(h?h.textContent.trim():'');var k=d.getElementById('dt-kcal');DIETA.k=k&&k.value?k.value:''}}catch(e){}}
 function stripFrame(d,id){
  try{var mp=MAP[id];if(mp)Object.keys(mp).forEach(function(i){var e=d.getElementById(i);if(!e)return;var w=e.closest('label')||e.closest('.field')||e;if(w.style.display!=='none')w.style.display='none'})}catch(e){}
  try{d.querySelectorAll('.card').forEach(function(c){var h=c.querySelector('h3');if(h&&/Fuentes|Resumen para Acuario/i.test(h.textContent))c.style.display='none'})}catch(e){}
@@ -175,7 +180,7 @@ function stripFrame(d,id){
 function fit(fr){
  var t=setInterval(function(){
   if(!fr.isConnected){clearInterval(t);return}
-  try{var d=fr.contentDocument;if(!d||!d.body)return;stripFrame(d,(fr.parentNode.id||'').replace(/^b-/,''));var h=Math.ceil(d.body.getBoundingClientRect().height)+24;if(Math.abs(h-fr.offsetHeight)>6&&!fr.parentNode.hidden)fr.style.height=Math.max(h,320)+'px'}catch(e){}
+  try{var d=fr.contentDocument;if(!d||!d.body)return;stripFrame(d,(fr.parentNode.id||'').replace(/^b-/,''));if(fr.parentNode.id==='b-dieta')dietTick(fr,d);var h=Math.ceil(d.body.getBoundingClientRect().height)+24;if(Math.abs(h-fr.offsetHeight)>6&&!fr.parentNode.hidden)fr.style.height=Math.max(h,320)+'px'}catch(e){}
  },700);
 }
 function setv(d,id,v){var e=d.getElementById(id);if(!e||v===undefined)return;if(e.value===v)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -205,7 +210,7 @@ function status(){
 function applyP(){readForm();if(P.emb==='1'&&!P.sex){P.sex='F';$('p-sex').value='F'}lsSet('cs61_leg',P);status();pushAll();loadAdol();loadLeg();if($('ctl-body'))drawCtl();summary(true)}
 $('p-apply').addEventListener('click',function(){applyP();$('p-msg').textContent='Datos cargados en las ventanas abiertas. Las que abra después también los reciben.'});
 ['p-dob','p-sex','p-emb'].forEach(function(i){$(i).addEventListener('change',function(){applyP()})});
-$('p-new').addEventListener('click',function(){P={dni:'',cod:'',nom:'',sex:'',dob:''};lsSet('cs61_leg',P);writeForm();AD.sexKeyOK=false;AD.key='';clearAdol();LEG=legInit();P.emb='';HISTR=[];TA=[];if(typeof drawTa==='function')drawTa();(function(){var e;if(e=$('ta-s'))e.value='';if(e=$('ta-d'))e.value='';if(e=$('ta-m'))e.textContent='';if(e=$('ta-f'))e.value=isoDate(new Date())})();CTL_TODAY=false;['nac','alim','cpn','rsk','adu'].forEach(function(k){if($(LID[k]+'-body'))drawLeg(k)});if($('ctl-body'))drawCtl();tannerRef();DIRTY={dat:false,dx:false,tto:false};status();
+$('p-new').addEventListener('click',function(){P={dni:'',cod:'',nom:'',sex:'',dob:''};lsSet('cs61_leg',P);writeForm();AD.sexKeyOK=false;AD.key='';clearAdol();LEG=legInit();P.emb='';HISTR=[];TA=[];if(typeof drawTa==='function')drawTa();(function(){var e;if(e=$('ta-s'))e.value='';if(e=$('ta-d'))e.value='';if(e=$('ta-m'))e.textContent='';if(e=$('ta-f'))e.value=isoDate(new Date())})();CTL_TODAY=false;['nac','alim','cpn','rsk','adu'].forEach(function(k){if($(LID[k]+'-body'))drawLeg(k)});if($('ctl-body'))drawCtl();tannerRef();DIRTY={dat:false,dx:false,tto:false};DIETA={ok:false,t:'',k:''};COPIED=false;status();
  document.querySelectorAll('.wb iframe').forEach(function(fr){if(fr.closest('#w-asist'))return;try{fr.contentWindow.location.reload()}catch(e){fr.src=fr.src}});
  var cd0=cFrame();if(cd0&&cd0.getElementById('rec-stop').hidden){var cc=cd0.getElementById('clr');cc.click();cc.click()}
  ['dat','dx','tto'].forEach(function(k){$('r-'+k).value=''});DIRTY={dat:false,dx:false,tto:false};setTimeout(function(){summary(true)},400);
@@ -657,14 +662,15 @@ function summary(force){
   box.innerHTML=['dat|Datos Comunidad Médica','dx|Diagnóstico sugerido','tto|Tratamiento'].map(function(s){var p=s.split('|');return '<div><div class="lh"><span>'+p[1]+'</span><button class="btn small" type="button" data-cp="'+p[0]+'">Copiar</button></div><textarea id="r-'+p[0]+'" aria-label="'+p[1]+'"></textarea></div>'}).join('')+
    '<button class="btn primary" type="button" id="r-all">Copiar los tres bloques</button><p class="note">El resumen junta la consulta grabada (si la preparó), antropometría y crecimiento, familia, situación psicoemocional (y sexualidad si la marca), ficha CLAP, laboratorio, vacunas y cardiovascular, de las ventanas que estén abiertas. Es editable: lo que escriba a mano no se pisa.</p>';
   ['dat','dx','tto'].forEach(function(k){$('r-'+k).addEventListener('input',function(){DIRTY[k]=true})});
-  box.querySelectorAll('[data-cp]').forEach(function(b){b.addEventListener('click',function(){copy($('r-'+b.getAttribute('data-cp')).value,b)})});
-  $('r-all').addEventListener('click',function(){copy('DATOS COMUNIDAD MÉDICA\n'+$('r-dat').value+'\n\nDIAGNÓSTICO SUGERIDO\n'+$('r-dx').value+'\n\nTRATAMIENTO\n'+$('r-tto').value,this)});
+  box.querySelectorAll('[data-cp]').forEach(function(b){b.addEventListener('click',function(){COPIED=true;copy($('r-'+b.getAttribute('data-cp')).value,b)})});
+  $('r-all').addEventListener('click',function(){COPIED=true;copy('DATOS COMUNIDAD MÉDICA\n'+$('r-dat').value+'\n\nDIAGNÓSTICO SUGERIDO\n'+$('r-dx').value+'\n\nTRATAMIENTO\n'+$('r-tto').value,this)});
  }
  var lw=fromFrame('lab'),vw=fromFrame('vac'),cv=fromCv();
  var lab=lw?lastLine(lw.__sum):'',vac=vw?String(vw.__acu||'').trim():'';
  var imp=(CL.inc&&CL.v.imp)?'Impresión diagnóstica: '+CL.v.imp:'',ind=(CL.inc&&CL.v.ind)?CL.v.ind:'';
  var dat=[a.dat,aduAntro(),legLine('adu'),taLine(),embLine(),legLine('cpn'),legLine('rsk'),legLine('nac'),legLine('alim'),(curGroup()==='p'||curGroup()==='a')?'':ctlLine(),famLine(),psicoLine(),sexLine(),clLine(),lab,vac].concat(cv.dat).filter(String).join('\n'),dx=[a.dx,imp].concat(cv.dx).filter(String).join('\n'),tto=[a.tto,ind].concat(cv.tto).filter(String).join('\n');
  var ca=consAcu();if(ca.dat)dat=dat+(dat?'\n':'')+ca.dat;if(ca.dx)dx=dx+(dx?'\n':'')+ca.dx;if(ca.tto)tto=tto+(tto?'\n':'')+ca.tto;
+ if(perfil()==='nutricion'&&DIETA.ok&&!COPIED&&!ca.tto&&tto.indexOf('plan de alimentación')<0){tto='Se realiza educación alimentaria nutricional (EAN) y se entrega plan de alimentación'+(DIETA.t?' ('+DIETA.t+(DIETA.k?', '+DIETA.k+' kcal/día':'')+')':'')+'.'+(tto?'\n'+tto:'')}
  if(AD.psico.ide==='Sí'||AD.psico.int==='Sí')tto=(tto?tto+'\n':'')+'Riesgo suicida referido: realizar evaluación inmediata e interconsulta con salud mental.';
  var codRe=/^Códigos de la lista de Acuario a considerar:.*$/gm;dx=dx.replace(codRe,'').replace(/\n{2,}/g,'\n').trim();
  var cvT=cv.dat.concat(cv.dx).join(' '),cl=cieList(dx,(curGroup()==='a'?aduAntro():'')+'\n'+embLine(),cvT);if(cl&&(dx||cvT.trim()||taLine()||(curGroup()==='a'&&aduAntro())||embLine()||(AD.psico&&AD.psico.ide==='Sí')))dx=(dx?dx+'\n':'')+cl;
@@ -719,7 +725,7 @@ function roFrames(){
 function perfBar(){
  var w=$('wins'),mid=document.createElement('div');mid.className='mid';mid.style.cssText='min-width:0';
  var bar=document.createElement('div');bar.className='row';bar.id='pf-bar';bar.style.cssText='gap:8px;margin:0 0 10px;align-items:center;font-size:.86rem';
- bar.innerHTML='<b id="grp-t"></b><span>· Perfil: <b id="pf-n"></b></span><a href="../" id="pf-chg" style="font-weight:700">'+(perfil()?'Cambiar perfil':'Elegir perfil')+'</a><label style="display:flex;gap:6px;align-items:center">Su nombre en la planilla<input id="pf-firma" type="text" maxlength="40" autocomplete="off" placeholder="Opcional" style="width:170px"></label><span id="pf-ver" style="font-weight:700"></span><span class="msg">El perfil se elige al entrar; solo ordena lo que se puede editar en pantalla.</span>';
+ bar.innerHTML='<b id="grp-t"></b><span>· Perfil: <b id="pf-n"></b></span><a href="../" id="pf-chg" style="font-weight:700">'+(perfil()?'Cambiar perfil':'Elegir perfil')+'</a><label class="firma-box">✍ Su nombre en la planilla<input id="pf-firma" type="text" maxlength="40" autocomplete="off" placeholder="Escriba su nombre y apellido"></label><span id="pf-ver" class="firma-ver"></span><span class="msg">El perfil se elige al entrar; solo ordena lo que se puede editar en pantalla.</span>';
  w.parentNode.insertBefore(mid,w);mid.appendChild(bar);mid.appendChild(w);
  $('pf-n').textContent=PERF_N[perfil()]||'sin elegir';
  var fi=$('pf-firma'),vr=$('pf-ver');function fv(){vr.textContent='Se registra como: '+(cs61Prof(cfg()?cfg().prof:'')||'sin perfil')}
@@ -801,6 +807,7 @@ function gateTick(){
  ['nac','alim','cpn','rsk','adol','clap','vac','fam','req','iodi'].forEach(function(id){var w=winById(id),sec=$('w-'+id),r=document.querySelector('[data-r="'+id+'"]');if(!w||!sec)return;var h=!winShow(w);if(sec.hidden!==h){sec.hidden=h;if(r)r.hidden=h}});
 }
 setInterval(gateTick,1500);
+(function(){var b=$('dieta-btn');if(!b)return;b.hidden=perfil()!=='nutricion';b.addEventListener('click',function(){toggle('dieta',true);setTimeout(function(){var w=$('w-dieta');if(w)w.scrollIntoView({behavior:'smooth',block:'start'})},150)})})();
 function winShow(w){var g=curGroup();return (!w.g||!g||w.g.indexOf(g)>-1)&&(!w.only||perfil()===w.only)&&!(w.id==='iodi'&&ageM()!==null&&ageM()>=48)&&!((w.id==='clap'||w.id==='adol')&&ageM()!==null&&ageM()<120)&&!(w.id==='calc'&&mergeOn())&&!gateHide(w.id)}
 function applyGroup(m){
  var g=curGroup();
