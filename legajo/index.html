@@ -165,16 +165,17 @@ function mkFrame(w,b){
  fr.addEventListener('load',function(){
   b.querySelector('.loading')&&b.querySelector('.loading').remove();
   try{var d=fr.contentDocument,s=d.createElement('style');s.textContent=CSSINJ;d.head.appendChild(s)}catch(e){}
-  putX(w.id);try{stripFrame(fr.contentDocument)}catch(e){}push(fr,w.id);fit(fr);
+  putX(w.id);try{stripFrame(fr.contentDocument,w.id)}catch(e){}push(fr,w.id);fit(fr);
  });
 }
-function stripFrame(d){
+function stripFrame(d,id){
+ try{var mp=MAP[id];if(mp)Object.keys(mp).forEach(function(i){var e=d.getElementById(i);if(!e)return;var w=e.closest('label')||e.closest('.field')||e;if(w.style.display!=='none')w.style.display='none'})}catch(e){}
  try{d.querySelectorAll('.card').forEach(function(c){var h=c.querySelector('h3');if(h&&/Fuentes|Resumen para Acuario/i.test(h.textContent))c.style.display='none'})}catch(e){}
 }
 function fit(fr){
  var t=setInterval(function(){
   if(!fr.isConnected){clearInterval(t);return}
-  try{var d=fr.contentDocument;if(!d||!d.body)return;stripFrame(d);var h=Math.ceil(d.body.getBoundingClientRect().height)+24;if(Math.abs(h-fr.offsetHeight)>6&&!fr.parentNode.hidden)fr.style.height=Math.max(h,320)+'px'}catch(e){}
+  try{var d=fr.contentDocument;if(!d||!d.body)return;stripFrame(d,(fr.parentNode.id||'').replace(/^b-/,''));var h=Math.ceil(d.body.getBoundingClientRect().height)+24;if(Math.abs(h-fr.offsetHeight)>6&&!fr.parentNode.hidden)fr.style.height=Math.max(h,320)+'px'}catch(e){}
  },700);
 }
 function setv(d,id,v){var e=d.getElementById(id);if(!e||v===undefined)return;if(e.value===v)return;e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}
