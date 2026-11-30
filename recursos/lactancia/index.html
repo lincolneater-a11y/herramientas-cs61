@@ -53,7 +53,7 @@ h2{margin:.2em 0 .3em;font-size:1.5rem}p.sub{margin:0 0 14px;color:var(--ink2)}
 .ob{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:1.02rem}
 .ob:hover:not(:disabled),.ob:focus-visible{border-color:var(--tec);background:#F2FAF8}.ob.ok{background:#DDF3EC;border-color:var(--ok);font-weight:700}.ob.bad{background:#FBE2E2;border-color:var(--bad)}.ob:disabled{cursor:default}
 .tbar{height:10px;background:#eee;border-radius:6px;overflow:hidden;margin:8px 0}.tbar i{display:block;height:100%;background:var(--tec);width:100%}
-.fb{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:12px;background:var(--crema);border-radius:14px}.fb img{width:64px;height:64px;flex:none}.fb b{display:block}
+.fb{display:flex;gap:12px;align-items:flex-start;margin-top:10px;padding:12px;background:var(--crema);border-radius:14px}.fb img{width:84px;height:84px;flex:none;object-fit:contain}.fb b{display:block}
 .big{font-size:3rem;text-align:center}
 /* POSTURAS */
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.tabs button{padding:8px 14px;border-radius:30px;border:2px solid var(--line);background:#fff;font-weight:700}.tabs button.on{background:var(--tec);color:#fff;border-color:var(--tec)}
@@ -126,7 +126,7 @@ document.querySelectorAll('[data-go]').forEach(function(b){b.onclick=function(){
 function openM(html,col){$('mc').style.borderTopColor=col||'var(--tec)';$('mc').innerHTML='<div class="in">'+html+'</div>';$('modal').classList.add('on');var b=$('mc').querySelector('button');if(b)b.focus()}
 function closeM(){$('modal').classList.remove('on')}
 function catTag(c){var k=CATS[c];return '<span class="tagc" style="background:'+k.col+'"><img alt="" src="img/ruleta/'+c+'.svg">'+esc(k.t)+'</span>'}
-function cardP(o){return new Promise(function(res){openM((o.tag||'')+'<h3>'+esc(o.title)+'</h3>'+(o.html||'<p>'+esc(o.text)+'</p>')+'<div class="row" style="margin-top:12px">'+(o.mas?'<img alt="" src="img/mascota/'+o.mas+'.svg" width="56" height="56">':'')+'<button class="btn" id="cb">'+esc(o.btn||'Continuar')+'</button></div>',o.col);$('cb').onclick=function(){closeM();res()}})}
+function cardP(o){return new Promise(function(res){openM((o.tag||'')+'<h3>'+esc(o.title)+'</h3>'+(o.html||'<p>'+esc(o.text)+'</p>')+'<div class="row" style="margin-top:12px">'+(o.mas?'<img alt="" src="img/mascota/'+o.mas+(o.mas==='mascota_bienvenida'?'.svg':'.webp')+'" width="56" height="56">':'')+'<button class="btn" id="cb">'+esc(o.btn||'Continuar')+'</button></div>',o.col);$('cb').onclick=function(){closeM();res()}})}
 /* ---- pregunta (modal) ---- */
 function build(q){var items;if(q.post){var cor=POSTURAS.filter(function(p){return p.id===q.post})[0],oth=shuf(POSTURAS.filter(function(p){return p.id!==q.post})).slice(0,3);items=shuf([{t:cor.t,ok:true}].concat(oth.map(function(p){return{t:p.t,ok:false}})))}
  else items=shuf(q.o.map(function(t,i){return{t:t,ok:i===q.a}}));return items}
@@ -137,7 +137,7 @@ function ask(q,opt,cb){opt=opt||{};var items=build(q),done=false,t0=Date.now(),t
  function fin(sel){if(done)return;done=true;clearInterval(TIMER);var ok=sel>=0&&items[sel].ok,left=tl?Math.max(0,1-(Date.now()-t0)/(tl*1000)):0;
   $('mc').querySelectorAll('.ob').forEach(function(b,i){b.disabled=true;if(items[i].ok)b.classList.add('ok');else if(i===sel)b.classList.add('bad')});
   ok?sOk():sBad();
-  $('fbk').innerHTML='<div class="fb"><img alt="" src="img/mascota/'+(ok?'mascota_acierto':'mascota_animo')+'.svg"><div><b>'+(sel<0?'¡Se acabó el tiempo!':ok?'¡Correcto!':'Casi…')+'</b>'+esc(q.e)+'</div></div><div class="row" style="margin-top:12px"><button class="btn" id="nx">Continuar</button></div>';
+  $('fbk').innerHTML='<div class="fb"><img alt="" src="img/mascota/'+(ok?'mascota_correcto':'mascota_casi')+'.webp"><div><b>'+(sel<0?'¡Se acabó el tiempo!':ok?'¡Correcto!':'Casi…')+'</b>'+esc(q.e)+'</div></div><div class="row" style="margin-top:12px"><button class="btn" id="nx">Continuar</button></div>';
   $('nx').focus();$('nx').onclick=function(){closeM();cb(ok,left)}}
  $('mc').querySelectorAll('.ob').forEach(function(b){b.onclick=function(){fin(+b.getAttribute('data-i'))}});
  if(tl){TIMER=setInterval(function(){var r=1-(Date.now()-t0)/(tl*1000);if($('tb'))$('tb').style.width=Math.max(0,r*100)+'%';if(r<=0)fin(-1)},100)}}
@@ -171,10 +171,10 @@ async function ocaTurn(){if(O.busy||O.won)return;O.busy=true;$('roll').disabled=
 function hop(p,i){fx('step',i);var t=$('tk'+O.players.indexOf(p));if(t&&!REDUCE){t.classList.remove('hop');void t.offsetWidth;t.classList.add('hop')}}
 async function ocaMove(p,d){var dir=1;for(var i=0;i<d;i++){if(p.pos===25)dir=-1;p.pos+=dir;ocaUi();hop(p,i);await wait(REDUCE?60:230)}}
 async function ocaGo(p,to){var dir=to>p.pos?1:-1;var st=0;while(p.pos!==to){p.pos+=dir;ocaUi();hop(p,st++);await wait(REDUCE?50:200)}}
-async function ocaWin(p){O.won=true;ocaUi();sWin();openM('<div class="big">🏆</div><h3 style="text-align:center">¡'+esc(p.nm)+' llegó a la meta!</h3><p>¡Felicidades! Recorriste los primeros 6 meses de lactancia materna exclusiva con información, técnica y apoyo. A partir de ahí comienza la alimentación complementaria, manteniendo la lactancia hasta los 2 años o más, según lo deseen la mamá y el bebé.</p><div class="row"><img alt="" src="img/mascota/mascota_acierto.svg" width="64"><button class="btn" id="wa">Jugar de nuevo</button><button class="btn s" id="wm">Menú</button></div>','var(--com)');
+async function ocaWin(p){O.won=true;ocaUi();sWin();openM('<div class="big">🏆</div><h3 style="text-align:center">¡'+esc(p.nm)+' llegó a la meta!</h3><p>¡Felicidades! Recorriste los primeros 6 meses de lactancia materna exclusiva con información, técnica y apoyo. A partir de ahí comienza la alimentación complementaria, manteniendo la lactancia hasta los 2 años o más, según lo deseen la mamá y el bebé.</p><div class="row"><img alt="" src="img/mascota/mascota_correcto.webp" width="84" height="84"><button class="btn" id="wa">Jugar de nuevo</button><button class="btn s" id="wm">Menú</button></div>','var(--com)');
  $('wa').onclick=function(){closeM();$('o-go').onclick()};$('wm').onclick=function(){show('home')}}
 async function ocaLand(p){if(p.pos===25){await ocaWin(p);return false}
- if(TETA[p.pos]){var from=p.pos;await cardP({title:'¡De teta a teta!',text:TETA_TXT[from]+' Avanzás hasta el casillero '+TETA[from]+' y tirás otra vez.',col:'var(--com)',mas:'mascota_acierto',btn:'¡Genial!'});await ocaGo(p,TETA[from]);return true}
+ if(TETA[p.pos]){var from=p.pos;await cardP({title:'¡De teta a teta!',text:TETA_TXT[from]+' Avanzás hasta el casillero '+TETA[from]+' y tirás otra vez.',col:'var(--com)',mas:'mascota_correcto',btn:'¡Genial!'});await ocaGo(p,TETA[from]);return true}
  var t=TIPOS[p.pos];
  if(t==='mitos'){var r=await askP(nextQ('mitos'));if(!r.ok){log('Retrocede 2 casilleros.');await ocaGo(p,Math.max(1,p.pos-2))}else log('¡Se queda en su lugar!')}
  else if(t==='tecnica'||t==='conservacion'){var r2=await askP(nextQ(t));if(r2.ok){var to=Math.min(25,p.pos+2);log('¡Avanza 2 casilleros!');await ocaGo(p,to);if(p.pos===25){await ocaWin(p);return false}}else log('Se queda en su lugar. ¡La próxima!')}
@@ -200,11 +200,11 @@ function choose(t,msg){return new Promise(function(res){var libres=CAT_IDS.filte
  openM('<h3>'+esc(msg)+'</h3>'+libres.map(function(c){return '<button class="ob" data-c="'+c+'" style="border-left:12px solid '+CATS[c].col+'">'+esc(CATS[c].t)+'</button>'}).join(''),'var(--com)');
  $('mc').querySelectorAll('.ob').forEach(function(b){b.onclick=function(){P.pick=b.getAttribute('data-c');closeM();res()}})})}
 async function pask(t,cat){var r=await askP(pnext(cat),{head:'<div style="font-weight:800;margin-bottom:6px">'+esc(t.nm)+'</div>'});
- if(r.ok){t.ok++;t.pr[cat]++;if(t.pr[cat]>=2&&!t.med[cat]){t.med[cat]=1;fx('medal');await cardP({tag:catTag(cat),title:'¡Medalla de '+CATS[cat].t+'!',html:'<div class="big"><img alt="" src="img/ruleta/'+cat+'_ganada.svg" width="110"></div>',col:CATS[cat].col,mas:'mascota_acierto',btn:'¡Sigamos!'})}
+ if(r.ok){t.ok++;t.pr[cat]++;if(t.pr[cat]>=2&&!t.med[cat]){t.med[cat]=1;fx('medal');await cardP({tag:catTag(cat),title:'¡Medalla de '+CATS[cat].t+'!',html:'<div class="big"><img alt="" src="img/ruleta/'+cat+'_ganada.svg" width="110"></div>',col:CATS[cat].col,mas:'mascota_correcto',btn:'¡Sigamos!'})}
   pUi();if(CAT_IDS.every(function(c){return t.med[c]})){pWin(t);return}$('plog').textContent=t.nm+' acertó y gira otra vez.'}
  else{t.err++;if(P.n>1){P.turn=(P.turn+1)%P.n;$('plog').textContent='Le toca a '+P.t[P.turn].nm+'.'}else $('plog').textContent='Seguí intentando.';pUi()}
  P.busy=false;$('spin').disabled=false}
-function pWin(t){sWin();openM('<div class="big">🏆</div><h3 style="text-align:center">¡'+esc(t.nm)+' ganó las 4 medallas!</h3><p style="text-align:center">'+(P.n===1?'Respondió '+t.ok+' preguntas bien y se equivocó en '+t.err+'. ':'')+'¡Excelente trabajo! Acompañar la lactancia también es cuidar a quien amamanta.</p><div class="row"><img alt="" src="img/mascota/mascota_acierto.svg" width="64"><button class="btn" id="wa">Jugar de nuevo</button><button class="btn s" id="wm">Menú</button></div>','var(--com)');
+function pWin(t){sWin();openM('<div class="big">🏆</div><h3 style="text-align:center">¡'+esc(t.nm)+' ganó las 4 medallas!</h3><p style="text-align:center">'+(P.n===1?'Respondió '+t.ok+' preguntas bien y se equivocó en '+t.err+'. ':'')+'¡Excelente trabajo! Acompañar la lactancia también es cuidar a quien amamanta.</p><div class="row"><img alt="" src="img/mascota/mascota_correcto.webp" width="84" height="84"><button class="btn" id="wa">Jugar de nuevo</button><button class="btn s" id="wm">Menú</button></div>','var(--com)');
  $('wa').onclick=function(){closeM();$('p-go').onclick()};$('wm').onclick=function(){show('home')}}
 /* ======================= QUIZ ======================= */
 var Z=null;
@@ -217,7 +217,7 @@ async function zNext(){show('quiz');if(Z.i>=Z.qs.length){zEnd();return}var p=Z.p
  var r=await askP(q,{time:Z.time,head:Z.n>1?'<div style="font-weight:800;margin-bottom:6px">Turno de '+esc(p.nm)+'</div>':''});
  if(r.ok){p.ok++;p.sc+=100+(Z.time?Math.round(r.left*50):0)}else Z.miss.push(q);Z.i++;zNext()}
 function zEnd(){var tot=Z.qs.length,r=Z.pl.slice().sort(function(a,b){return b.sc-a.sc}),solo=Z.n===1,good=solo?Z.pl[0].ok/tot:1;sWin();
- $('s-quiz').innerHTML='<div class="panel" style="text-align:center"><img alt="" src="img/mascota/'+(good>=.6?'mascota_acierto':'mascota_animo')+'.svg" width="110"><h2>'+(solo?'¡Terminaste!':'¡Fin del juego!')+'</h2>'+
+ $('s-quiz').innerHTML='<div class="panel" style="text-align:center"><img alt="" src="img/mascota/'+(good>=.6?'mascota_correcto':'mascota_casi')+'.webp" width="110"><h2>'+(solo?'¡Terminaste!':'¡Fin del juego!')+'</h2>'+
   r.map(function(p,i){return '<p style="font-size:1.15rem;margin:4px 0">'+(i===0&&!solo?'🏆 ':'')+'<b>'+esc(p.nm)+'</b>: '+p.sc+' puntos · '+p.ok+' respuestas correctas'+(solo?' de '+tot:'')+'</p>'}).join('')+
   '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" id="za">Jugar otra vez</button><button class="btn s" id="zm">Menú</button></div></div>'+
   (Z.miss.length?'<div class="panel"><h3>Para repasar ('+Z.miss.length+')</h3>'+Z.miss.map(function(q){return '<p><b>'+esc(q.q)+'</b><br>'+esc(q.e)+'</p>'}).join('')+'</div>':'<div class="panel"><h3>¡Sin errores!</h3></div>');
