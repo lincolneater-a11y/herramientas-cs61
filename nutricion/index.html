@@ -3248,9 +3248,9 @@ function grRender0() {
       L.push(meta[r[0]] + ': ' + fmt(r[1], 2) + ' ' + unit[r[0]] + ' · z ' + fmt(z, 2) + ' · P' + fmt(pc, 0) + ' · ' + cl[1]);
     });
     H = al + '<div class="chips" style="margin:0 0 10px"><span class="chip">Edad posmenstrual: <b>' + Math.floor(cur.pma) + ' sem ' + Math.round((cur.pma - Math.floor(cur.pma)) * 7) + ' d</b></span><span class="chip">Referencia: <b>INTERGROWTH-21st prematuros</b></span></div>';
-    if (T && (P.first || P.chron <= 28)) H += '<p class="note">Primera consulta: el tamaño al nacer ya se valoró arriba (INTERGROWTH-21st y Fenton). Abajo se muestra la curva posnatal con el punto del paciente; los percentiles de cada control se detallan desde el siguiente.</p>';
-    else if (T) H += '<div class="tw"><table class="tbl"><thead><tr><th>Indicador</th><th>Valor</th><th>Z</th><th>Percentil</th><th>Interpretación</th></tr></thead><tbody>' + T + '</tbody></table></div><p class="note" style="margin-top:8px">Estándares prescriptivos de crecimiento posnatal del prematuro (Villar 2015), para seguimiento hasta los 6 meses posteriores al término. El percentil se estima por interpolación entre los percentilos publicados (3, 5, 10, 50, 90, 95 y 97).</p>';
-    else H += '<div class="alert info">' + ICON_INFO + '<span>Ingrese peso, longitud y perímetro cefálico para evaluarlos.</span></div>';
+    if (T) H += '<div class="tw"><table class="tbl"><thead><tr><th>Indicador</th><th>Valor</th><th>Z</th><th>Percentil</th><th>Clasificación (según INTERGROWTH-21st)</th></tr></thead><tbody>' + T + '</tbody></table></div><p class="note" style="margin-top:8px">Estándares prescriptivos de crecimiento posnatal del prematuro (Villar 2015), para seguimiento hasta los 6 meses posteriores al término. El percentil se estima por interpolación entre los percentilos publicados (3, 5, 10, 50, 90, 95 y 97).</p>';
+    if (T && (P.first || P.chron <= 28)) H += '<p class="note" style="margin-top:8px">Primera consulta o primeras semanas de vida: además del tamaño al nacer valorado arriba (INTERGROWTH-21st y Fenton), se muestran los valores de hoy con los estándares posnatales del prematuro.</p>';
+    if (!T) H += '<div class="alert info">' + ICON_INFO + '<span>Ingrese peso, longitud y perímetro cefálico para evaluarlos.</span></div>';
     opts = [['wfa', 'Peso/edad'], ['lfa', 'Longitud/edad'], ['hca', 'PC/edad']];
     if (opts.map(function (o) { return o[0]; }).indexOf(GR_SEL) < 0) GR_SEL = 'wfa';
   } else {
